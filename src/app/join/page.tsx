@@ -79,7 +79,7 @@ export default function JoinPage() {
         )}
         {me && (
           <p className="small muted" style={{ marginTop: 14 }}>
-            <b>What happens next:</b> once you join, you go straight to your team&apos;s home page. Start with the round briefing there, then open Decisions. Your teammates join the same team with the same code.
+            <b>What happens next:</b> once you join, you go to <b>Start here</b>, a short tour of the game in 5 steps, then on to Decisions. Your teammates join the same team with the same code.
           </p>
         )}
         {me && (

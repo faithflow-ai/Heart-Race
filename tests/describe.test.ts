@@ -9,6 +9,12 @@ describe("plain-language change log", () => {
     expect(describeChange("products.#p1.briefSent", false, true, { p1: "Product 1" })).toBe("sent the brief for Product 1 to engineering");
     expect(describeChange("regions.apac.channels", [], ["online", "mass"])).toBe("changed channels in Asia-Pacific from none to Own website (online direct), Mass retail");
   });
+  it("writes out a whole media split in dollars", () => {
+    const t = describeChange("plan.p1.na.media", { digital: 100000, trade: 0 }, { digital: 150000, search: 60000, traditional: 0, trade: 60000 }, { p1: "Apex Pro" });
+    expect(t).not.toContain("object");
+    expect(t).toContain("$150,000");
+    expect(t).toContain("Apex Pro in North America");
+  });
   it("spots no-op edits", () => {
     expect(isNoOp([], [])).toBe(true);
     expect(isNoOp(null, "")).toBe(true);
