@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, use, useCallback, useEffect, useState } from "react";
-import { api, fmtTime, money, timeLeft } from "@/components/client";
+import { api, countdown, fmtTime, money } from "@/components/client";
 import { AI, ROUNDS, SEGMENTS, type AiStyle } from "@/sim/config";
 import { EVENT_IDS, EVENT_META, eventSchedule, type EventId } from "@/sim/eventSchedule";
 import { Empty } from "@/components/Empty";
@@ -17,6 +17,8 @@ interface Firm {
   ai_style: AiStyle;
   effectiveLevel: number;
   members: Member[];
+  /** How many students the instructor assigned to this team (optional). */
+  expected_members?: number | null;
   edits: number;
   lastEdit: string | null;
   ready: boolean;
@@ -74,6 +76,14 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
   if (!o) return <p className="muted">{msg?.text ?? "Loading…"}</p>;
   const g = o.game;
   const students = o.firms.filter((f) => !f.is_ai);
+  // Teams that look wrong: not everyone assigned has joined, nobody yet, or a team of one.
+  const teamIssues = students.flatMap((f) => {
+    const n = f.members.length;
+    if (f.expected_members && n < f.expected_members) return [`${f.name}: ${n} of ${f.expected_members} joined`];
+    if (n === 0) return [`${f.name}: nobody has joined yet`];
+    if (n === 1) return [`${f.name}: only 1 student (${f.members[0].name})`];
+    return [];
+  });
   const ais = o.firms.filter((f) => f.is_ai);
   const over = g.current_round > ROUNDS.final;
 
@@ -94,9 +104,17 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
       <div className="grid4" style={{ margin: "16px 0" }}>
         <div className="stat"><div className="k">Status</div><div className="v" style={{ fontSize: 18 }}>{over ? "Finished" : g.status === "setup" ? (g.current_round > 0 ? "Paused" : "Not started") : "Running"}</div>{g.status === "setup" && g.start_at && <div className="s">Starts {fmtTime(g.start_at, g.timezone)}</div>}</div>
         <div className="stat"><div className="k">Open round</div><div className="v" style={{ fontSize: 18 }}>{ROUNDS.names[g.current_round] ?? "–"}</div></div>
-        <div className="stat"><div className="k">Deadline</div><div className="v" style={{ fontSize: 15 }}>{fmtTime(g.deadline, g.timezone)}</div><div className="s">{timeLeft(g.deadline)}</div></div>
+        <div className="stat"><div className="k">Deadline</div><div className="v" style={{ fontSize: 15 }}>{fmtTime(g.deadline, g.timezone)}</div><div className="s">{countdown(g.deadline)}</div></div>
         <div className="stat"><div className="k">Students joined</div><div className="v">{students.reduce((a, f) => a + f.members.length, 0)}</div></div>
       </div>
+
+      {!over && !o.guest && teamIssues.length > 0 && (
+        <div className="notice warn">
+          <b>Check your teams{g.current_round === 0 ? " before the game starts" : ""}:</b>
+          <ul style={{ margin: "4px 0 0" }}>{teamIssues.map((x) => <li key={x}>{x}</li>)}</ul>
+          <span className="small">Move students in the Student teams list below. Set &ldquo;Assigned&rdquo; for each team to see who still hasn&apos;t joined.</span>
+        </div>
+      )}
 
       {o.guest && <GuestStart firms={students} finished={o.game.current_round > ROUNDS.final} />}
       {o.showcase && <ShowcasePanel id={id} sc={o.showcase} />}
@@ -104,7 +122,7 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
 
       <div className="panel">
         <div className="row">
-          {g.status === "setup" && !over && <button className="primary" disabled={busy} onClick={() => window.confirm("Start the deadline clock now? Rounds will then close and score automatically at each weekly deadline.") && patch({ start: true }, "Deadline clock started. Rounds will close and score automatically at each deadline.")}>{g.current_round > 0 ? "Resume automatic deadlines" : "Start now (turns on the deadline clock)"}</button>}
+          {g.status === "setup" && !over && <button className="primary" disabled={busy} onClick={() => window.confirm(`${teamIssues.length ? `Some teams need a look:\n${teamIssues.map((x) => `• ${x}`).join("\n")}\n\n` : ""}Start the deadline clock now? Rounds will then close and score automatically at each weekly deadline.`) && patch({ start: true }, "Deadline clock started. Rounds will close and score automatically at each deadline.")}>{g.current_round > 0 ? "Resume automatic deadlines" : "Start now (turns on the deadline clock)"}</button>}
           {g.status === "active" && <button disabled={busy} onClick={() => patch({ pause: true }, "Automatic processing paused.")}>Pause automatic processing</button>}
           {!over && (
             <button disabled={busy} onClick={() => window.confirm(`Close and score ${ROUNDS.names[g.current_round]} now?\n\nTeams can no longer edit ${ROUNDS.names[g.current_round]}, results post right away and ${ROUNDS.names[g.current_round + 1] ?? "the end of the game"} opens. This can't be undone (you can only re-run it with the same decisions).`) && act(() => api(`/api/games/${id}/run`, { body: {} }), "Round closed and scored.")}>
@@ -165,6 +183,11 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
                   {flagCount[f.id] ? <a href={`/admin/${id}/activity`} className="badge warn" style={{ marginTop: 4 }} title="Unusual activity flags: a reason to look closer, not proof">{flagCount[f.id]} activity flag{flagCount[f.id] === 1 ? "" : "s"}</a> : null}
                 </td>
                 <td>
+                  <label className="inline small" style={{ margin: "0 0 4px" }} title="How many students you assigned to this team. Used only for the 'not everyone has joined' warning.">
+                    Assigned:
+                    <input type="number" min={1} max={6} defaultValue={f.expected_members ?? ""} placeholder="–" style={{ width: 56, padding: "1px 4px" }} onBlur={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== (f.expected_members ?? null)) patchFirm({ firmId: f.id, expected: v }); }} />
+                    <span className="muted">{f.members.length} joined</span>
+                  </label>
                   {!f.members.length && <span className="muted small">Nobody yet</span>}
                   {f.members.map((m) => (
                     <div key={m.user_id} className="row small" style={{ gap: 6 }}>

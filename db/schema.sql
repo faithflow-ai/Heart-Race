@@ -141,3 +141,6 @@ create table if not exists peer_reviews (
   submitted_at timestamptz not null default now(),
   primary key (game_id, window_id, rater_id, ratee_id)
 );
+
+-- Instructor: how many students are assigned to each team (optional; for the "not everyone has joined" warning).
+alter table firms add column if not exists expected_members int;

@@ -41,7 +41,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           { href: "/play/research", label: "Research" },
           { href: "/play/learn", label: "Learn" },
           { href: "/play/creative", label: "Creative" },
-          ...(team?.peer && !team.peer.submitted ? [{ href: "/play/peer", label: "Peer eval", highlight: true, badge: "Due" }] : []),
+          ...(team?.peer && !team.peer.submitted && team.members.length > 1 ? [{ href: "/play/peer", label: "Peer eval", highlight: true, badge: "Due" }] : []),
         ]}
         more={[
           { href: "/play/history", label: "Past decisions", hint: "by round" },

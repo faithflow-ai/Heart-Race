@@ -145,6 +145,15 @@ export function describeChange(path: string, oldV: unknown, newV: unknown, names
   if (head === "plan" && a && b && c === "media" && segs[4]) {
     return fromTo(`${MED[segs[4]] ?? segs[4]} spending for ${pname(a)} in ${REG[b] ?? b}`, numText(oldV, "money"), numText(newV, "money"));
   }
+  if (head === "plan" && a && b && c === "media") {
+    // The whole media split at once: list each medium's dollars.
+    const mix = (v: unknown) => {
+      if (!v || typeof v !== "object") return "none";
+      const parts = Object.entries(v as Record<string, unknown>).filter(([, x]) => Number(x) > 0).map(([k, x]) => `${MED[k] ?? k} ${numText(x, "money")}`);
+      return parts.length ? parts.join(", ") : "$0";
+    };
+    return fromTo(`promotion spending for ${pname(a)} in ${REG[b] ?? b}`, mix(oldV), mix(newV));
+  }
   if (head === "plan" && a && b && c) {
     const kind = c === "price" || c === "promotion" ? "money" : "units";
     return fromTo(`${PLAN_LABELS[c] ?? c} of ${pname(a)} in ${REG[b] ?? b}`, numText(oldV, kind), numText(newV, kind));

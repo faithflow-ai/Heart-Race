@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, fmtTime, money, timeLeft } from "@/components/client";
+import { api, countdown, fmtTime, money } from "@/components/client";
 import { useTeam } from "@/components/TeamContext";
 import { stepMark, stepNote, stepStatus } from "@/components/checklist";
 import { START_STEPS } from "@/sim/start";
@@ -49,7 +49,7 @@ export default function TeamHome() {
         <div className="stat">
           <div className="k">Deadline</div>
           <div className="v" style={{ fontSize: 16 }}>{t.game.deadline ? fmtTime(t.game.deadline, t.game.timezone) : "Not set yet"}</div>
-          <div className="s">{t.game.deadline ? timeLeft(t.game.deadline) : "Your instructor will set it"}</div>
+          <div className="s">{t.game.deadline ? countdown(t.game.deadline) : "Your instructor will set it"}</div>
         </div>
         <div className="stat">
           <div className="k">Marketing budget left</div>

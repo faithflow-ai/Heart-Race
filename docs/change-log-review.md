@@ -280,3 +280,11 @@ Report: /mnt/project-files/Heart Race/Test_Rerun_Practice_to_R2_Nov28.md
 - [P3] (Victor, Nov 28) The "to check" badge in the top bar also counts steps that are "Carried forward, review it", for example "2 to check, 4 to review". **Built in PR 19 (Nov 28).**
 - [P3] (Victor, Nov 28) Start here stops taking over Home for a student who skipped it once Round 1 has closed: Home opens as usual, with a small "Finish Start here (2 of 5 done)" link. **Built in PR 19 (Nov 28).**
 - [P3] (Victor, Nov 28, revised) Clearance sales of old stock still count as revenue and toward the revenue goal, but are left out of the revenue used for next round's earned marketing top-up (10% of revenue) and the per-round spending limit (20% of revenue), so dumping stock at a loss doesn't earn a bigger marketing budget. Profit and the scores are unchanged. **Built in PR 19 (Nov 28).**
+
+## Nov 28: third Practice to Round 2 test (on main with PRs 16 to 19)
+Report: /mnt/project-files/Heart Race/Test_Rerun3_Practice_to_R2_Nov28.md. Passed with no page errors. 4 small findings:
+- [P3] Join page: the "What happens next" line says students go to Home and the round briefing, but they land on Start here. Reword to match. **Built in PR 20 (Nov 28).**
+- [P3] Home: the Deadline card says "1 hour left" while the top bar and deadline bar say "1 hr 58 min left". Use the same countdown everywhere. **Built in PR 20 (Nov 28).**
+- [P3] Peer eval: a student alone on a team sees "Peer eval · Due" in the menu though there's no one to rate. Drop the Due badge for them. **Built in PR 20 (Nov 28).**
+- [P3] Change log: saving all of a product's media dollars at once logs "from [object Object] to [object Object]". Screens save one medium at a time, so students rarely see it. Write the dollar amounts instead. **Built in PR 20 (Nov 28).**
+- [P2] (Victor, Nov 28) Team check on the class screen: the instructor keeps assigning teams. Each team gets an optional "Assigned" number of students. A warning lists any team where not everyone assigned has joined ("Team 3: 2 of 4 joined"), nobody has joined, or only 1 student is on it. The Start now confirmation repeats the list. **Built in PR 20 (Nov 28).**
