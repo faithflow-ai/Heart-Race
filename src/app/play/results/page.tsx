@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { api } from "@/components/client";
+import { api, fmtTime } from "@/components/client";
 import { ReportView, type LeaderRow } from "@/components/ReportView";
 import { useTeam } from "@/components/TeamContext";
 import { RealityMap, RoundSummary, SegmentPanels, Trends, type RealityData, type SegmentPanelData } from "@/components/Insights";
@@ -19,6 +19,7 @@ const CONTENTS: [string, string][] = [
 import { ROUNDS } from "@/sim/config";
 import type { FirmDecision, FirmReport, ProductSpec, ScoreBreakdown } from "@/sim/types";
 import type { ProForma } from "@/sim/proforma";
+import { Empty } from "@/components/Empty";
 
 export default function ResultsPage() {
   return (
@@ -43,7 +44,7 @@ function Results() {
     api(`/api/team/results?round=${round}`).then(setData).catch((e) => setErr(e.message));
   }, [round]);
 
-  if (!rounds.length) return <div className="panel"><h1>Results</h1><p className="muted">No rounds have been processed yet. Results post automatically after each deadline.</p></div>;
+  if (!rounds.length) return <><h1>Results</h1><div className="panel"><Empty title="No results yet" action={<a className="btn" href="/play/decide">Go to Decisions →</a>}>Your first report arrives right after the Practice round deadline{t.game.deadline ? ` (${fmtTime(t.game.deadline, t.game.timezone)})` : ""}. It shows your scorecard, profit and loss, sales by segment, and how you compare with the other seven firms.</Empty></div></>;
   const targets = data?.decision?.strategy?.targetSegments ?? [];
   const names = Object.fromEntries(Object.entries(data?.products ?? {}).map(([id, p]) => [id, p.name]));
   return (

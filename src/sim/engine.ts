@@ -852,7 +852,9 @@ export function processRound(input: ProcessInput): RoundResult {
     // Cash pays for every unit made this round; profit counts only the cost of units sold (unsold units stay as inventory).
     fs.capital += pnl.revenue - (opsCosts - pnl.cogs) - (pnl.production ?? 0) - subsCost;
     rep.capital.inventory = Math.round(inventoryValue);
-    fs.lastRevenue = pnl.revenue;
+    // Revenue that sets next round's marketing top-up and spending limit leaves out clearance sales of old stock,
+    // so dumping stock below cost doesn't earn a bigger marketing budget. Revenue, goals and profit still include it.
+    fs.lastRevenue = pnl.revenue - pnl.clearanceRevenue;
     // HQ emergency loan: cover any shortfall; repay automatically from capital above the cushion.
     let borrowed = 0;
     let repaid = 0;

@@ -3,6 +3,7 @@ import { Fragment, use, useEffect, useState } from "react";
 import { api, fmtTime } from "@/components/client";
 import { PEER } from "@/sim/config";
 import type { PeerFlag, PeerResult, ReviewRow } from "@/lib/peer";
+import { Empty } from "@/components/Empty";
 
 interface Member { id: string; name: string; email: string; edits: number; combined: number | null }
 interface Win {
@@ -134,7 +135,7 @@ export default function PeerAdmin({ params }: { params: Promise<{ id: string }> 
         </div>
       )}
 
-      {!d.teams.length && <p className="muted">No student teams yet.</p>}
+      {!d.teams.length && <Empty title="No student teams yet">Teams appear here once students join with the class code.</Empty>}
       {d.teams.map((t) => {
         const rv = w.reviews.filter((r) => r.firm_id === t.id);
         const given = (rater: string, ratee: string) => rv.find((r) => r.rater_id === rater && r.ratee_id === ratee);

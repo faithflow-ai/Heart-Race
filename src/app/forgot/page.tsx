@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { api } from "@/components/client";
+import { AuthShell } from "@/components/AuthShell";
 
 export default function ForgotPage() {
   const [email, setEmail] = useState("");
@@ -17,9 +18,7 @@ export default function ForgotPage() {
     }
   }
   return (
-    <div className="center-card">
-      <div className="panel">
-        <h1>Reset your password</h1>
+    <AuthShell title="Reset your password">
         {sent ? (
           <p>If an account uses <b>{email}</b>, we&apos;ve emailed it a link to choose a new password. The link works for 1 hour. Check your junk folder if it doesn&apos;t arrive.</p>
         ) : (
@@ -32,7 +31,6 @@ export default function ForgotPage() {
           </form>
         )}
         <p className="small"><a href="/login">← Back to sign in</a></p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

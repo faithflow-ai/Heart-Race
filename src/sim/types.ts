@@ -146,6 +146,7 @@ export interface FirmState {
   capital: number;
   marketingPot: number;
   lastTopUp: number;
+  /** Last round's revenue without clearance sales of old stock: sets the marketing top-up and spending limit. */
   lastRevenue: number;
   /** HQ emergency loan outstanding (missing in older states = 0). */
   loan?: number;

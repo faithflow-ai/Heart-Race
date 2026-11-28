@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/components/client";
+import { AuthShell } from "@/components/AuthShell";
 
 export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -28,12 +29,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="center-card">
-      <div className="panel">
-        <h1>
-          Heart <span style={{ color: "var(--accent)" }}>Race</span>
-        </h1>
-        <p className="muted">The MKT 475 marketing strategy simulation. Your team runs a smart health wearables company.</p>
+    <AuthShell title={mode === "login" ? "Sign in to Heart Race" : "Create your account"} sub="Use your Concordia email. Your team and class code come next.">
         <div className="tabs">
           <button className={mode === "login" ? "active" : ""} onClick={() => setMode("login")} type="button">
             Sign in
@@ -61,7 +57,6 @@ export default function LoginPage() {
             {mode === "login" && (resetOn ? <a className="small" href="/forgot">Forgot your password?</a> : <span className="small muted">Forgot your password? Ask your instructor to reset it.</span>)}
           </div>
         </form>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

@@ -5,6 +5,7 @@ import { useTeam } from "@/components/TeamContext";
 import { ROUNDS, STUDIES, studyFromRound, type StudyId } from "@/sim/config";
 import type { StudyReport } from "@/sim/research";
 import { STUDY_INFO } from "@/sim/content";
+import { Empty } from "@/components/Empty";
 
 export default function ResearchPage() {
   const { team, reload } = useTeam();
@@ -114,7 +115,7 @@ export default function ResearchPage() {
         </table>
       </div>
       <h2>Your reports</h2>
-      {!t.research.length && <p className="muted">None yet.</p>}
+      {!t.research.length && <div className="panel"><Empty title="No reports yet">Studies you buy appear here and stay available for the rest of the game. Pick one from the list above.</Empty></div>}
       <ul>
         {[...t.research].reverse().map((r) => (
           <li key={`${r.round}-${r.study}`}>

@@ -144,8 +144,8 @@ Look book with 3 brand directions and mockups: https://claude.ai/artifact/Jfvo5w
 - [P2] Team – Team color and monogram picked in Practice, used on the leaderboard and charts
 - [P2] Decisions – Money inputs show $ and commas while typing, with running totals
 - [P2] App-wide – Learn boxes stay closed once read
-- [P3] Login and join – Branded pages with the logo and one line of story
-- [P3] Results – Short "round scored" reveal card (rank change, top win, top concern)
+- [P3] Login and join – Branded pages with the logo and one line of story **Built in PR 19 (Nov 28).** Navy story panel with the logo next to the sign-in, join and password forms.
+- [P3] Results – Short "round scored" reveal card (rank change, top win, top concern) **Built in PR 19 (Nov 28).** Shown once per student after each scored round (rank, change, score, units, revenue, profit, round leader, number of concerns).
 - [P3] Instructor – Class screen and dashboard in the new style
 - [P3] App-wide – Logo files and favicon (also for slides and syllabus)
 
@@ -157,8 +157,8 @@ Added Nov 27 after Victor picked Pulse (look book Part 2):
 - [P2] App-wide – Glossary: marketing terms get a dotted underline with a hover definition and a link to the Learn lesson
 - [P2] Results – Charts highlight your team in red and rivals in grey
 - [P2] App-wide – Graphic kit: segment icons (also on research, targeting and charts), region outlines, status chips with one meaning per color, team badges (AI rivals grey)
-- [P2] App-wide – Empty states that teach (e.g., no research yet points to where most teams start, without telling them what to do)
-- [P2] Home – Pre-deadline warnings for gaps (e.g., $0 promotion in a target region, production far from forecast)
+- [P2] App-wide – Empty states that teach (e.g., no research yet points to where most teams start, without telling them what to do) **Built in PR 19 (Nov 28).** Results, Home, Past decisions, Change log, Research, Creative and the instructor screens.
+- [P2] Home – Pre-deadline warnings for gaps (e.g., $0 promotion in a target region, production far from forecast) **Built in PR 19 (Nov 28).** In the app only (no email yet): a bar on every team screen in the last 24 hours (red in the last 3) while anything is still to check, to review or the team isn't marked ready. Students can hide it.
 - [P3] App-wide – Pulse line used sparingly: loading animation, login divider, round-scored moment
 - [P3] Instructor – Class heatmap of who's ready, team badges on the dashboard **Built in PR 11 (Nov 27), waiting for merge.**
 - [—] Dark mode: not planned (Claude's recommendation)
@@ -272,3 +272,11 @@ Findings: /mnt/project-files/Heart Race/Test_Practice_to_R2_Findings.md
 - [NOTE] (Victor, Nov 28; item 18) The Round 3 lesson line "Market events may begin to affect the market" is true once PR 12 (market events) merges, since the chip shortage is announced when Round 3 opens. No separate change.
 - [P2] (Victor, Nov 28; item 16) The server checks the same rules the screens do, so a request sent outside the screens (for example from browser developer tools) is refused: no changes to a product after its quote is accepted, no part combinations the screen blocks, no goals in Practice, and other locked steps stay locked. **Built in PR 13 (Nov 28).**
 - [P3] (Victor, Nov 28; item 17) Autosave saves each change on its own, so if one is refused (for example a teammate just accepted the quote) the others still save. The screen says which change did not save and why. **Built in PR 13 (Nov 28).**
+
+## Nov 28: Rerun findings (Victor said queue Nov 28; build when Victor says go)
+
+Report: /mnt/project-files/Heart Race/Test_Rerun_Practice_to_R2_Nov28.md
+
+- [P3] (Victor, Nov 28) The "to check" badge in the top bar also counts steps that are "Carried forward, review it", for example "2 to check, 4 to review". **Built in PR 19 (Nov 28).**
+- [P3] (Victor, Nov 28) Start here stops taking over Home for a student who skipped it once Round 1 has closed: Home opens as usual, with a small "Finish Start here (2 of 5 done)" link. **Built in PR 19 (Nov 28).**
+- [P3] (Victor, Nov 28, revised) Clearance sales of old stock still count as revenue and toward the revenue goal, but are left out of the revenue used for next round's earned marketing top-up (10% of revenue) and the per-round spending limit (20% of revenue), so dumping stock at a loss doesn't earn a bigger marketing budget. Profit and the scores are unchanged. **Built in PR 19 (Nov 28).**

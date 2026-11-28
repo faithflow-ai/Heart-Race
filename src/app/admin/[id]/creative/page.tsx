@@ -2,6 +2,7 @@
 import { use, useEffect, useState } from "react";
 import { api } from "@/components/client";
 import { CREATIVE, ROUNDS, SEGMENTS, TONES, type ToneId } from "@/sim/config";
+import { Empty } from "@/components/Empty";
 
 interface Sub { milestone: string; links: Record<string, string>; note: string; submitted_at: string | null; submitted_by_name?: string | null; scores: Record<string, number> | null; feedback: string; graded_at: string | null; average: number | null; boost: number }
 interface Team { id: string; name: string; targets: string[]; positioning: string; campaigns: { name: string; message: string; tone: string; segment: string; claims: string[] }[]; submissions: Sub[] }
@@ -99,7 +100,7 @@ export default function CreativeGrading({ params }: { params: Promise<{ id: stri
           );
         })}
       </div>
-      {!data.teams.length && <p className="muted">No student teams yet.</p>}
+      {!data.teams.length && <Empty title="No student teams yet">Teams appear here once students join with the class code.</Empty>}
       {data.teams.map((t) => (
         <div className="panel" key={t.id + ms}>
           <h2 style={{ marginTop: 0 }}>{t.name}</h2>

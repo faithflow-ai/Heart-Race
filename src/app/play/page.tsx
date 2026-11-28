@@ -3,9 +3,12 @@ import { useEffect, useState } from "react";
 import { api, fmtTime, money, timeLeft } from "@/components/client";
 import { useTeam } from "@/components/TeamContext";
 import { stepMark, stepNote, stepStatus } from "@/components/checklist";
+import { START_STEPS } from "@/sim/start";
+import { startStepsDone } from "@/components/start";
 import { ROUNDS } from "@/sim/config";
 import { ROUND_FOCUS } from "@/sim/content";
 import type { FirmReport, ScoreBreakdown } from "@/sim/types";
+import { Empty } from "@/components/Empty";
 
 export default function TeamHome() {
   const { team } = useTeam();
@@ -38,6 +41,10 @@ export default function TeamHome() {
         <span className="spacer" />
         <span className="muted">{t.game.name}</span>
       </div>
+      {t.onboarding && t.game.round >= 2 && (() => {
+        const done = startStepsDone(t.onboarding, t).length;
+        return done < START_STEPS.length ? <p className="small" style={{ margin: "8px 0 0" }}><a href="/play/start">Finish Start here ({done} of {START_STEPS.length} done)</a></p> : null;
+      })()}
       <div className="grid4" style={{ margin: "16px 0" }}>
         <div className="stat">
           <div className="k">Deadline</div>
@@ -104,7 +111,7 @@ export default function TeamHome() {
         </div>
         <div className="panel">
           <h2 style={{ marginTop: 0 }}>Last round</h2>
-          {!last && <p className="muted">No results yet. Results post automatically after each deadline.</p>}
+          {!last && <Empty title="No results yet">Your first report posts automatically right after the {ROUNDS.names[t.game.round]} deadline.</Empty>}
           {last && (
             <>
               <p>
