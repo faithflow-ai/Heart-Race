@@ -7,6 +7,7 @@ import { useTeam } from "@/components/TeamContext";
 import { ROUNDS } from "@/sim/config";
 import { normalizeDecision } from "@/sim/product";
 import type { FirmDecision } from "@/sim/types";
+import { Empty } from "@/components/Empty";
 
 export default function HistoryPage() {
   return (
@@ -34,10 +35,10 @@ function History() {
 
   if (!rounds.length)
     return (
-      <div className="panel">
+      <>
         <h1>Past decisions</h1>
-        <p className="muted">Nothing here yet. After each deadline, the decisions your team made that round appear here, so you can look back at what you chose.</p>
-      </div>
+        <div className="panel"><Empty title="Nothing to look back on yet">After each deadline, the decisions your team made that round are saved here, so you can compare what you chose with how it turned out.</Empty></div>
+      </>
     );
   return (
     <>

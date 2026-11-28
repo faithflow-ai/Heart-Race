@@ -51,7 +51,7 @@ export function timeLeft(d: string | null | undefined) {
   if (ms <= 0) return "deadline passed";
   const h = Math.floor(ms / 36e5);
   if (h >= 48) return `${Math.floor(h / 24)} days left`;
-  if (h >= 1) return `${h} hours left`;
+  if (h >= 1) return `${h} hour${h > 1 ? "s" : ""} left`;
   return `${Math.max(1, Math.floor(ms / 6e4))} minutes left`;
 }
 

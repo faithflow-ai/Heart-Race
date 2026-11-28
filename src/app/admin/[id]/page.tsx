@@ -3,6 +3,7 @@ import { Fragment, use, useCallback, useEffect, useState } from "react";
 import { api, fmtTime, money, timeLeft } from "@/components/client";
 import { AI, ROUNDS, SEGMENTS, type AiStyle } from "@/sim/config";
 import { EVENT_IDS, EVENT_META, eventSchedule, type EventId } from "@/sim/eventSchedule";
+import { Empty } from "@/components/Empty";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const ZONES = ["America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York"];
@@ -464,7 +465,7 @@ function Dashboard({ id, ver }: { id: string; ver: number }) {
     return (
       <div className="panel">
         <h2 style={{ marginTop: 0 }}>Class results</h2>
-        <p className="muted">No scored rounds yet. Results for all 8 firms appear here after Round 1 closes (the Practice round isn&apos;t scored).</p>
+        <Empty title="No scored rounds yet">Results for all 8 firms appear here after Round 1 closes (the Practice round isn&apos;t scored).</Empty>
       </div>
     );
   const r = scored.find((x) => x.round === round) ?? scored[scored.length - 1];

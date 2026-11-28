@@ -14,10 +14,10 @@ Last updated Nov 27, 2026 (market events built, waiting for merge). This is the 
 |---|---|---|---|
 | Company capital (engineering, production, capacity, entry fees) | $3,000,000 at the start, plus revenue minus operating costs each round | Students: on screen | Now |
 | Marketing budget (promotion and research only) | $500K in Round 1, $500K in Round 2, $1M in Round 3 that teams pace through the Final round | Students: Start here | Now |
-| Earned marketing top-up (from Round 2) | $50K + 10% of last round's revenue. Minimum $50K, can't grow more than 50% over last round's top-up, maximum $1.5M | Students: Start here (as a rule), exact numbers instructor only | Now |
+| Earned marketing top-up (from Round 2) | $50K + 10% of last round's revenue (not counting clearance sales of old stock). Minimum $50K, can't grow more than 50% over last round's top-up, maximum $1.5M | Students: Start here (as a rule), exact numbers instructor only | Now |
 | Unspent marketing money | Carries over. Not counted as profit | Students: Start here | Now |
 | Briefing wording | Say "$2M to start, then you earn more by selling." Firms typically spend $7M to $11M on marketing over the game | Students: briefing | Built |
-| Per-round marketing cap | Promotion plus research in a round can't go over the greater of $500K or 20% of last round's revenue. Shown as "This round's spending limit" | Students: on screen | Built |
+| Per-round marketing cap | Promotion plus research in a round can't go over the greater of $500K or 20% of last round's revenue (not counting clearance sales). Shown as "This round's spending limit" | Students: on screen | Built |
 | Running out of capital | Capital never goes below zero. If it would, Vibe Electronics HQ lends the difference at 3% interest per round (charged to profit). The loan is repaid automatically from capital above $500K. Shown on the money rail, Review, Results and Top concerns | Students: on screen | Built |
 | Burn-rate warning | Shown from Round 3 if the marketing pot will run out before the Final round at the current pace | Students: on screen | Now |
 | Overhead | $150K per round, plus $40K per region entered | Students: Start here | Now |
@@ -49,7 +49,7 @@ Last updated Nov 27, 2026 (market events built, waiting for merge). This is the 
 | Expansion | $12 per unit of capacity, online the next round. Paid in cash right away, but spread over 4 rounds for the Financial score (amortized) | Students: on screen | Built |
 | Fixed capacity cost | $1.50 per unit of capacity per round, used or not | Students: Start here | Now |
 | Holding cost | 5% of unit cost per round on unsold stock | Students: on screen | Now |
-| Clearance | Stock unsold for 2 rounds is cleared at 50% of unit cost | Students: on screen | Now |
+| Clearance | Stock unsold for 2 rounds is cleared at 50% of unit cost. Clearance sales count as revenue and toward the revenue goal, but not toward the marketing top-up or the spending limit | Students: on screen | Now |
 | Forecast gap warning | When production and forecast differ by more than 20% | Students: on screen | Now |
 | Stockouts | Half of the buyers you couldn't serve go to rivals. Satisfaction dips. Buyers who switch count in the rival's demand too (shown on Results as "from rivals' stockouts") | Instructor only (the effect shows in results) | Queued Nov 28 (demand count) |
 | Cost of goods sold | Capital pays for every unit when it's made. Profit counts a unit's cost only when it's sold or cleared; unsold units sit in inventory at what they cost to make (oldest sold first) | Students: on screen (P&L, Learn box) | Queued Nov 28 |

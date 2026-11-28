@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/components/client";
+import { AuthShell } from "@/components/AuthShell";
 
 export default function JoinPage() {
   const [code, setCode] = useState("");
@@ -33,12 +34,7 @@ export default function JoinPage() {
   }
 
   return (
-    <div className="center-card">
-      <div className="panel">
-        <h1>
-          Heart <span style={{ color: "var(--accent)" }}>Race</span>
-        </h1>
-        <p className="muted">The MKT 475 marketing strategy simulation. Your team runs a smart health wearables company.</p>
+    <AuthShell title="Join your class" sub="Your instructor gives you a class code and tells you which team you're on.">
         {me === null && (
           <div className="notice warn">
             You need to sign in first. <a href="/login">Sign in or create an account</a>, then come back to join your class.
@@ -46,7 +42,7 @@ export default function JoinPage() {
         )}
         {me && (
           <>
-            <h2 style={{ marginTop: 8 }}>Join your class</h2>
+            
             <p className="small">Your instructor gives you a <b>6-character class code</b> (letters and numbers). Enter it to see your class&apos;s teams, then join the team you were assigned to.</p>
             <form onSubmit={look}>
               <label>Class code</label>
@@ -94,7 +90,6 @@ export default function JoinPage() {
             </a>
           </p>
         )}
-      </div>
-    </div>
+    </AuthShell>
   );
 }

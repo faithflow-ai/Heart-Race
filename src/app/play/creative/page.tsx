@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/components/client";
 import { useTeam } from "@/components/TeamContext";
 import { CREATIVE, ROUNDS, SEGMENTS, TONES, type ToneId } from "@/sim/config";
+import { Empty } from "@/components/Empty";
 
 interface Sub { links: Record<string, string>; note: string; submitted_at: string | null; submitted_by_name?: string | null; scores: Record<string, number> | null; feedback: string; graded_at: string | null }
 interface M { id: string; open: boolean; submission: Sub | null; average: number | null; boost: number }
@@ -88,7 +89,7 @@ export default function CreativePage() {
       </p>
       <div className="panel">
         <h3 style={{ marginTop: 0 }}>Your campaigns (set on the Price &amp; promotion tab)</h3>
-        {!t.decision.products.length && <p className="muted small">No products yet.</p>}
+        {!t.decision.products.length && <Empty title="No campaigns yet" action={<a className="btn" href="/play/decide?tab=products">Design a product →</a>}>Each product gets a campaign on the Price &amp; promotion tab. Once you design a product, its target segment, tone and main message show here.</Empty>}
         {t.decision.products.length > 0 && (
           <table>
             <thead><tr><th>Product</th><th>Target segment</th><th>Tone</th><th>Main message</th></tr></thead>

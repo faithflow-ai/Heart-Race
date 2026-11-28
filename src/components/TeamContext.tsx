@@ -26,7 +26,7 @@ export interface TeamData {
   regionsEntered: Record<string, string>;
   channelsOpen: Record<string, string[]>;
   inventory: Record<string, Record<string, number>>;
-  processed: { round: number; processed_at: string }[];
+  processed: { round: number; processed_at: string; run_count?: number }[];
   research: { round: number; study: string }[];
   /** An open peer evaluation for this student, if any. */
   peer?: { windowId: string; name: string; closesAt: string | null; submitted: boolean } | null;

@@ -2,6 +2,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/components/client";
+import { AuthShell } from "@/components/AuthShell";
 
 export default function ResetPage() {
   return (
@@ -27,9 +28,7 @@ function Reset() {
     }
   }
   return (
-    <div className="center-card">
-      <div className="panel">
-        <h1>Choose a new password</h1>
+    <AuthShell title="Choose a new password">
         {done ? (
           <p>Your password is changed. <a href="/login">Sign in</a> with your new password.</p>
         ) : (
@@ -40,7 +39,6 @@ function Reset() {
             <p><button className="primary">Save new password</button></p>
           </form>
         )}
-      </div>
-    </div>
+    </AuthShell>
   );
 }

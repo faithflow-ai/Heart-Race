@@ -8,6 +8,7 @@ import { startStepsDone } from "@/components/start";
 import { ROUNDS } from "@/sim/config";
 import { ROUND_FOCUS } from "@/sim/content";
 import type { FirmReport, ScoreBreakdown } from "@/sim/types";
+import { Empty } from "@/components/Empty";
 
 export default function TeamHome() {
   const { team } = useTeam();
@@ -110,7 +111,7 @@ export default function TeamHome() {
         </div>
         <div className="panel">
           <h2 style={{ marginTop: 0 }}>Last round</h2>
-          {!last && <p className="muted">No results yet. Results post automatically after each deadline.</p>}
+          {!last && <Empty title="No results yet">Your first report posts automatically right after the {ROUNDS.names[t.game.round]} deadline.</Empty>}
           {last && (
             <>
               <p>

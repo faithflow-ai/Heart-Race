@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, fmtTime } from "@/components/client";
 import { ROUNDS } from "@/sim/config";
+import { Empty } from "@/components/Empty";
 
 interface G { id: string; name: string; code: string; status: string; current_round: number; deadline: string | null; timezone: string }
 
@@ -70,7 +71,7 @@ export default function AdminHome() {
       <p className="muted" style={{ marginTop: 0 }}>Heart Race: the MKT 475 Marketing Capstone simulation. Student teams run smart health wearables companies and compete with each other and AI rivals.</p>
       <div className="panel">
         {!games && <p className="muted">Loading…</p>}
-        {games && !games.length && <p className="muted">No classes yet. Create one below.</p>}
+        {games && !games.length && <Empty title="No classes yet">Create a class below, or make a demo class to click through a game that is already under way.</Empty>}
         {games && games.length > 0 && (
           <table>
             <thead><tr><th>Class</th><th>Code</th><th>Status</th><th>Round</th><th>Next deadline</th></tr></thead>
