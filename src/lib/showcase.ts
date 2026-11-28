@@ -7,12 +7,13 @@
  */
 import bcrypt from "bcryptjs";
 import { aiDecide } from "@/sim/ai";
-import { CREATIVE, ROUNDS, type AiStyle, type MilestoneId, type RegionId, type SegmentId, type StudyId } from "@/sim/config";
+import { CREATIVE, PEER, ROUNDS, type AiStyle, type MilestoneId, type RegionId, type SegmentId, type StudyId } from "@/sim/config";
 import { normalizeDecision } from "@/sim/product";
 import type { FirmDecision, FirmMeta, RoundResult } from "@/sim/types";
 import { DEMO_EMAIL_DOMAIN, HttpError, type User } from "./auth";
 import { newId, q } from "./db";
 import { CHARTER, STUDENTS, demoPassword, sampleLog, type DemoInfo } from "./demo";
+import { savePeerSettings } from "./peer";
 import { buyStudy, carryForward, createGame, getFirms, getGame, getResult, processCurrentRound, settingsOf, type GameRow } from "./game";
 
 export interface ShowcaseInfo {
@@ -252,12 +253,13 @@ export async function resetShowcase(instructor: User, gameId: string): Promise<{
   for (const id of ids) {
     const fids = (await getFirms(id)).map((f) => f.id);
     await q("delete from results where game_id = $1", [id]);
+    await q("delete from peer_reviews where game_id = $1", [id]);
     for (const table of ["decisions", "change_log", "research_reports", "creative_submissions", "activity_signals"])
       await q(`delete from ${table} where firm_id = any($1)`, [fids]);
     const gi = (await getGame(id))!;
     const si = showcaseInfo(gi)!;
     await q("update games set current_round = 0, status = 'setup', deadline = null, processing_at = null, settings = $1 where id = $2", [
-      JSON.stringify({ ...settingsOf(gi), showcase: { ...si, built: 0 } }),
+      JSON.stringify({ ...settingsOf(gi), showcase: { ...si, built: 0 }, peer: undefined }),
       id,
     ]);
   }
@@ -354,7 +356,82 @@ export async function showcaseStep(instructor: User, gameId: string): Promise<{ 
       );
     }
   }
+  // Finished class: add sample peer evaluations once the Final round is done.
+  if (!sc.stopAfter && built >= total) await seedPeerReviews(g0.id, firms.map((f) => f.id));
   const g1 = (await getGame(g0.id))!;
   await q("update games set status = 'setup', deadline = null, settings = $1 where id = $2", [JSON.stringify({ ...settingsOf(g1), showcase: { ...sc, built } }), g0.id]);
   return { built, total, done: built >= total };
+}
+
+const WELL = [
+  "Built the pricing model we used every round and explained it so everyone understood.",
+  "Always had the research read before we met and pointed us to the right segment.",
+  "Kept us on schedule and entered the final numbers before every deadline.",
+  "Wrote most of our campaign messages and they tested well.",
+  "Asked the hard questions about production when the rest of us wanted to overbuild.",
+  "Calm in disagreements and good at finding a middle option.",
+];
+const IMPROVE = [
+  "Could share drafts earlier so we have time to react before Sunday.",
+  "Sometimes decides alone late at night; check in with the group chat first.",
+  "Could take a bigger part in the numbers, not just the creative work.",
+  "Should push back more when they disagree instead of going along.",
+  "Could summarize the research in two or three lines for the rest of us.",
+  "Could reply to messages faster on weekends.",
+];
+
+/**
+ * Sample peer evaluations for the finished showcase class: all three windows closed and released.
+ * Built to show the instructor screen at work: most students rate each other 7 to 9, one
+ * teammate on the second team falls short and then improves, one student on the third team
+ * rates themselves far above what teammates give, and one student on the fourth team gives
+ * everyone the same score.
+ */
+async function seedPeerReviews(gameId: string, firmIds: string[]) {
+  const members = await q<{ firm_id: string; id: string }>("select firm_id, user_id as id from members where game_id = $1 order by joined_at, user_id", [gameId]);
+  const day = 864e5;
+  const now = Date.now();
+  const windows: { id: (typeof PEER.windows)[number]["id"]; opens: number; closes: number }[] = [
+    { id: "checkin", opens: now - 40 * day, closes: now - 35 * day },
+    { id: "mid", opens: now - 20 * day, closes: now - 15 * day },
+    { id: "final", opens: now - 4 * day, closes: now - 1 * day },
+  ];
+  for (const [w, win] of windows.entries()) {
+    for (const [t, fid] of firmIds.entries()) {
+      const team = members.filter((m) => m.firm_id === fid);
+      for (const [i, rater] of team.entries()) {
+        // Second team, third member: misses Peer evaluation 1 and is rated low; improves by evaluation 2.
+        const weak = t === 1 && team.length > 2 ? team[2].id : null;
+        if (rater.id === weak && win.id === "mid") continue;
+        for (const [j, ratee] of team.entries()) {
+          const self = rater.id === ratee.id;
+          let base = 8 + ((i + 2 * j + w) % 3) - 1; // 7 to 9
+          if (ratee.id === weak) base = win.id === "final" ? 7 : win.id === "mid" ? 4 : 6;
+          if (self) base = 8;
+          if (t === 2 && i === 0 && self) base = 10;
+          if (t === 2 && j === 0 && !self) base = 7;
+          const flat = t === 3 && i === 1 && !self;
+          const scores = Object.fromEntries(PEER.items.map((it, k) => [it.id, flat ? 9 : Math.max(1, Math.min(10, base + (((k + i + j) % 3) - 1) * (k % 2)))]));
+          let well = self ? "" : WELL[(t + i + 2 * j + w) % WELL.length];
+          let improve = self ? "" : IMPROVE[(2 * t + i + j + w) % IMPROVE.length];
+          if (!self && ratee.id === weak && win.id === "mid") {
+            well = "Good ideas in class discussion when they are there.";
+            improve = "Missed two team meetings and didn't do their part of the production plan. Please follow the charter.";
+          }
+          if (!self && ratee.id === weak && win.id === "final") {
+            well = "Much more involved since the first board meeting. Took over the forecast and nailed it.";
+            improve = "Keep it up; still a little late on messages.";
+          }
+          const note = self && t === 1 && i === 0 && win.id === "mid" ? "Our third teammate missed two meetings. We followed the charter: reminded them, then talked as a team." : "";
+          await q(
+            `insert into peer_reviews (game_id, window_id, firm_id, rater_id, ratee_id, scores, well, improve, private_note, submitted_at)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict (game_id, window_id, rater_id, ratee_id) do nothing`,
+            [gameId, win.id, fid, rater.id, ratee.id, JSON.stringify(scores), well, improve, note, new Date(win.opens + (i + 1) * day).toISOString()],
+          );
+        }
+      }
+    }
+    const g = (await getGame(gameId))!;
+    await savePeerSettings(g, win.id, { opensAt: new Date(win.opens).toISOString(), closesAt: new Date(win.closes).toISOString(), released: true });
+  }
 }
