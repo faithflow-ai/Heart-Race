@@ -1,7 +1,7 @@
 "use client";
 import { ROUNDS } from "@/sim/config";
 import { countdown, fmtTime } from "./client";
-import { checklistItems } from "./checklist";
+import { checklistItems, stepStatus } from "./checklist";
 import type { TeamData } from "./TeamContext";
 
 /** Rounds that end with a board meeting (mid-term after Round 4, and the Final round). */
@@ -12,6 +12,9 @@ export function RoundTracker({ team }: { team: TeamData }) {
   const round = team.game.round;
   const over = round > ROUNDS.final;
   const items = over ? [] : checklistItems(team);
+  // Steps still holding last round's choices that nobody has looked at this round.
+  const toReview = over ? 0 : stepStatus(team).filter((x) => x.state === "carried").length;
+  const label = [items.length ? `${items.length} to check` : "", toReview ? `${toReview} to review` : ""].filter(Boolean).join(", ") || "All filled in";
   return (
     <div className="tracker" role="region" aria-label="Round tracker">
       <b className="tracker-now">{over ? "Game over" : round === 0 ? "Practice round" : round === ROUNDS.final ? "Final round" : `Round ${round} of ${ROUNDS.final - 1}`}</b>
@@ -28,8 +31,8 @@ export function RoundTracker({ team }: { team: TeamData }) {
           <span className={`deadline ${team.game.deadline ? "set" : ""}`} title={team.game.deadline ? fmtTime(team.game.deadline, team.game.timezone) : undefined}>
             {team.game.deadline ? countdown(team.game.deadline) : "Deadline not set yet"}
           </span>
-          <a href="/play/decide?tab=review" className={`chip ${items.length ? "warn" : "good"}`}>
-            {items.length ? `${items.length} to check` : "All filled in"}
+          <a href="/play/decide?tab=review" className={`chip ${items.length || toReview ? "warn" : "good"}`} title={toReview ? "\"To review\": steps carried forward from last round that nobody on your team has changed or confirmed yet" : undefined}>
+            {label}
           </a>
           {team.decision.ready && <span className="chip good">Team ready</span>}
         </div>

@@ -16,9 +16,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   const ob = team?.onboarding;
   const startDone = ob ? startStepsDone(ob, team!).length : START_STEPS.length;
   const startLeft = START_STEPS.length - startDone;
-  // First stop: students who haven't finished Start here land there instead of Home.
+  // First stop: students who haven't finished Start here land there instead of Home,
+  // until Round 1 closes. From Round 2 on, Home opens as usual with a link back to Start here.
   useEffect(() => {
-    if (!team || !ob || startLeft === 0 || path !== "/play") return;
+    if (!team || !ob || startLeft === 0 || path !== "/play" || team.game.round >= 2) return;
     let skip = false;
     try {
       skip = sessionStorage.getItem("hr_skip_start") === "1";

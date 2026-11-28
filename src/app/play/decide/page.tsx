@@ -867,7 +867,7 @@ function Review() {
           <div className="kv" style={{ marginTop: 6 }}>
             <div>This round&apos;s spending limit</div><div>{money(b.limit)}</div>
           </div>
-          <p className="small muted">Promotion and research together can&apos;t go over the greater of $500,000 or 20% of last round&apos;s revenue. Anything you don&apos;t spend carries over.</p>
+          <p className="small muted">Promotion and research together can&apos;t go over the greater of $500,000 or 20% of last round&apos;s revenue (not counting clearance sales of old stock). Anything you don&apos;t spend carries over.</p>
           {b.remaining < 0 && <div className="notice bad">Promotion is over budget. It will be scaled down to fit at the deadline.</div>}
           {round >= 1 && b.remaining >= 0 && b.promotion + b.research > b.limit && <div className="notice bad">Promotion and research are over this round&apos;s spending limit. Promotion will be scaled down to fit at the deadline.</div>}
           {pace && <div className="notice warn">Burn-rate warning: at this pace, the marketing budget runs out before the final round.</div>}

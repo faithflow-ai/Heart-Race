@@ -43,6 +43,17 @@ describe("cost of goods sold", () => {
     expect(dump.out[2].scores[dump.id].points.financial).toBeLessThanOrEqual(base.out[2].scores[base.id].points.financial + 5);
   });
 
+  it("leaves clearance sales out of the revenue that sets next round's marketing top-up and spending limit", () => {
+    const dump = play(2, (d, r) => {
+      for (const pid of Object.keys(d.plan))
+        for (const pl of Object.values(d.plan[pid])) if (pl) pl.production = r === 1 ? Math.round(pl.production * 4) : r === 2 ? 0 : pl.production;
+    });
+    const pnl = dump.out[2].reports[dump.id].pnl;
+    expect(pnl.clearanceRevenue).toBeGreaterThan(0);
+    // Revenue (and the revenue goal) still include clearance; the budget base doesn't.
+    expect(dump.out[2].state.firms[dump.id].lastRevenue).toBeCloseTo(pnl.revenue - pnl.clearanceRevenue, 0);
+  });
+
   it("lets a loss score below 0 on the Financial measure, down to the floor", () => {
     const { out, id } = play(1, (d, r) => {
       if (r === 1) for (const pid of Object.keys(d.plan)) for (const pl of Object.values(d.plan[pid])) if (pl) pl.price = Math.round(pl.price * 0.4);
