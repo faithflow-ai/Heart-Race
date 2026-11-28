@@ -116,7 +116,21 @@ export default function PeerAdmin({ params }: { params: Promise<{ id: string }> 
         <div className="panel">
           <h2 style={{ marginTop: 0 }}>Worth a closer look ({w.flags.length})</h2>
           <p className="small muted" style={{ marginTop: 0 }}>A reason to look, not proof. Compare with the edit counts and the change log.</p>
-          <ul className="small">{w.flags.map((f, i) => <li key={i}><b>{d.teams.find((t) => t.id === f.firmId)?.name}:</b> {f.text}</li>)}</ul>
+          <ul className="small">
+            {(() => {
+              // Group by team, with "not submitted yet" names on one line so they don't crowd out the real flags.
+              const teamName = (id: string) => d.teams.find((t) => t.id === id)?.name ?? "";
+              const missing = w.status === "open" ? w.flags.filter((f) => f.kind === "missing") : [];
+              const rest = w.flags.filter((f) => !missing.includes(f)).sort((a, b) => teamName(a.firmId).localeCompare(teamName(b.firmId)) || a.text.localeCompare(b.text));
+              const nameOf = (uid: string) => d.teams.flatMap((t) => t.members).find((m) => m.id === uid)?.name ?? "";
+              return (
+                <>
+                  {rest.map((f, i) => <li key={i}><b>{teamName(f.firmId)}:</b> {f.text}</li>)}
+                  {missing.length > 0 && <li><b>Not submitted yet ({missing.length}):</b> {missing.map((f) => nameOf(f.userId)).join(", ")}</li>}
+                </>
+              );
+            })()}
+          </ul>
         </div>
       )}
 
