@@ -11,7 +11,7 @@ interface Data { viewAs: boolean; me?: string; windows: Win[]; team?: { id: stri
 
 const SCALE = Array.from({ length: PEER.scale.max }, (_, i) => i + 1);
 
-function Form({ d, tz, onSaved }: { d: Data; tz: string; onSaved: () => void }) {
+function Form({ d, tz, onSaved }: { d: Data; tz: string; onSaved: (text: string) => void }) {
   const open = d.open!;
   const team = [...d.team!].sort((a, b) => Number(a.self) - Number(b.self));
   const init = (id: string): Rev => open.reviews.find((r) => r.rateeId === id) ?? { rateeId: id, scores: {}, well: "", improve: "", privateNote: "" };
@@ -23,10 +23,11 @@ function Form({ d, tz, onSaved }: { d: Data; tz: string; onSaved: () => void }) 
   const save = async () => {
     setBusy(true);
     setMsg(null);
+    onSaved("");
     try {
       await api("/api/team/peer", { body: { windowId: open.id, reviews: Object.values(revs) } });
-      setMsg({ kind: "good", text: "Submitted. You can change your answers until the evaluation closes." });
-      onSaved();
+      // The page keeps the confirmation, since reloading the data re-renders this form.
+      onSaved("Submitted. You can change your answers until the evaluation closes.");
     } catch (e) {
       setMsg({ kind: "bad", text: (e as Error).message });
     } finally {
@@ -100,6 +101,7 @@ export default function PeerPage() {
   const { team } = useTeam();
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState("");
+  const [saved, setSaved] = useState("");
   const load = () => api<Data>("/api/team/peer").then(setD).catch((e) => setErr((e as Error).message));
   useEffect(() => {
     load();
@@ -118,7 +120,10 @@ export default function PeerPage() {
       {d?.viewAs && <div className="notice">Peer evaluations are private to each student. Open <b>Peer evaluation</b> on your class screen to see every rating.</div>}
       {d && !d.viewAs && (
         <>
-          {d.open ? <Form key={d.open.id + (d.open.submittedAt ?? "")} d={d} tz={tz ?? "America/Los_Angeles"} onSaved={load} /> : (
+          {d.open ? <>
+            <Form key={d.open.id} d={d} tz={tz ?? "America/Los_Angeles"} onSaved={(t) => { setSaved(t); if (t) load(); }} />
+            {saved && <div className="notice good" style={{ marginTop: -8, marginBottom: 16 }}>{saved}</div>}
+          </> : (
             <div className="panel">
               <p style={{ margin: 0 }}>No evaluation is open right now.</p>
               {d.windows.filter((w) => w.status === "scheduled").map((w) => <p key={w.id} className="small muted" style={{ marginBottom: 0 }}>{w.name} opens {fmtTime(w.opensAt, tz)}.</p>)}
