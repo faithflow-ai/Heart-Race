@@ -79,6 +79,9 @@ export interface FirmDecision {
     posture: "differentiate" | "cost" | "niche" | "follow" | "";
     targetSegments: SegmentId[];
     targetRegions: RegionId[];
+    /** Target cells (segment_region keys, Nov 29 2026). When set, these are what the Market, Customer and Channel scores count,
+     *  and targetSegments / targetRegions are kept equal to the segments and regions they cover. Missing in older decisions. */
+    targetCells?: string[];
     /** Positioning map the team drew (Nov 2026). Missing in older decisions. */
     positionMap?: import("./perception").PositionMap;
     /** Team color picked in Practice (hex from TEAM_COLORS). Missing in older decisions. */
@@ -89,6 +92,8 @@ export interface FirmDecision {
     share: number | null;
     /** Share goal for each target segment, percent. Each segment goal counts equally in goal accuracy. */
     segmentShare: Partial<Record<SegmentId, number | null>>;
+    /** Share goal for each target cell (segment_region key), percent. Replaces segmentShare once a team ticks cells. */
+    cellShare?: Record<string, number | null>;
     revenue: number | null;
     /** Operating margin, percent. */
     margin: number | null;
@@ -231,6 +236,8 @@ export interface ScoreBreakdown {
   raw: Record<ScoreKey, number>;
   /** Share of units sold in each target segment (0 to 1). */
   segShare?: Partial<Record<SegmentId, number>>;
+  /** Share of units sold in each target cell (segment_region key, 0 to 1). */
+  cellShare?: Record<string, number>;
   points: Record<ScoreKey, number>;
   total: number;
   rank: number;
@@ -270,7 +277,8 @@ export interface RoundResult {
     unitsByFirmSegment: Record<string, Partial<Record<SegmentId, number>>>;
     pricesByFirm: Record<string, { productId: string; name: string; tier: Tier; region: RegionId; price: number }[]>;
     /** Market event: the outside rival's units in its segment (missing when it isn't in the market). */
-    rival?: { name: string; segment: SegmentId; units: number; demand: number };
+    /** The market-event entrant. byRegion: units sold per region (results from Nov 29 2026 on). */
+    rival?: { name: string; segment: SegmentId; units: number; demand: number; byRegion?: Partial<Record<RegionId, number>> };
   };
   /** Decisions as used (after carry-forward), for audit and rerun. */
   decisions: Record<string, FirmDecision>;

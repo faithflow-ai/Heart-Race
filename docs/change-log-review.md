@@ -306,7 +306,12 @@ Source: /mnt/project-files/Reference/ChatGPT_Review_Fixes_and_Enhancements_Nov28
 - [P3] (Victor, Nov 29; F14) Final round landing page is explained as a board presentation deliverable (no sim effect). Cost decline formula checked: it matches the rules; "How costs work" gets a worked example. **Built in PR 24.**
 - [P2] (Victor, Nov 29; E2) Every research study gets a four-part methods note: what was measured, buyers and period, how precise, decision it supports. **Built in PR 24.**
 - [DECIDED] (Victor, Nov 29; V2) Keep target breadth scoring as is: naming more segments makes the Market score harder.
-- [IN PROGRESS] (Victor, Nov 29; V1) Fair test of whether different strategies can win: running in the thread "Test whether different strategies can win fairly". It will recheck on PR 24's rules.
+- [DONE] (Victor, Nov 29; V1) Fair test of whether different strategies can win. Report: /mnt/project-files/Heart Race/Fairness_Test_Nov28.md. Victor picked balance options 1 to 5 on Nov 29:
+  - [P1] (1) A second product for the same buyers adds only 25% of its pull on top of the firm's strongest product in that segment and region, so stacking two products on one group of buyers is no longer close to a sure win. **Built in PR 25.**
+  - [P1] (2) The Channel score judges coverage against what each segment's buyers allow, so segments that shop more on a brand's own site (premium buyers) aren't marked down. **Built in PR 25.**
+  - [P2] (3) The premium AI plays its designs and prices at difficulty 6 or better. AI rivals with two target segments open enough channels to cover both. **Built in PR 25.**
+  - [P2] (4) Round weights stay as they are. Added a most-improved bonus: 0.25 points per point the average of R5, R6 and the Final beats the average of R1 to R3, up to 3 points on the season score. It appears in the final export and on Start here. **Built in PR 25.**
+  - [DECIDED] (5) Push and pull balance stays as is.
 - [LATER] (Victor, Nov 29; V3 to V6) Calibration checks Victor wants done before the term: V3 elasticity, cannibalization and shared stockouts; V4 financial edge cases and grade export consistency (and what happens to old results after a rule change); V5 value of research; V6 late-round claims and creative timing. Details in the ChatGPT review doc, section 3.
 - [LATER] (Victor, Nov 29; V7) Short timed pilot with a few students (or treat the Week 1 Practice round as the pilot, with a "how long did this take" question).
 - [LATER] (Victor, Nov 29; E1, E3, E4, E5) Kept in mind, not scheduled: one controlled research experiment, clearer plan-vs-actual explanation, bulk entry only where the pilot shows repetition, a calibration register with fixed test seeds. Details in the ChatGPT review doc, section 4.

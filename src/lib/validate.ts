@@ -6,6 +6,7 @@
  */
 import { CHANNELS, CLAIMS, COMPONENTS, ENTRY_MODES, MEDIA, PRODUCT_RULES, REGIONS, ROUNDS, SEGMENTS, SENSORS, TONES, UNLOCKS } from "../sim/config";
 import { specProblems } from "../sim/product";
+import { CELL_KEYS } from "../sim/cells";
 import type { FirmDecision, ProductSpec } from "../sim/types";
 import { HttpError } from "./auth";
 import { stepOfPath } from "./steps";
@@ -98,10 +99,12 @@ export function checkOp(op: Op, ctx: OpContext) {
   if (head === "strategy") {
     if (a === "targetSegments" && kind === "set" && !isList(op.value, SEGMENT_IDS)) refuse("Unknown segment.");
     if (a === "targetRegions" && kind === "set" && !isList(op.value, REGION_IDS)) refuse("Unknown region.");
+    if (a === "targetCells" && kind === "set" && !isList(op.value, CELL_KEYS)) refuse("Unknown segment or region.");
     return;
   }
 
   if (head === "goals") {
+    if (a === "cellShare" && !CELL_KEYS.has(b ?? "")) refuse("Unknown segment or region.");
     if (op.value != null && (typeof op.value !== "number" || !Number.isFinite(op.value))) refuse("Goals must be numbers.");
     return;
   }

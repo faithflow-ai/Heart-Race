@@ -2,6 +2,19 @@
 
 /** Discussion questions for each debrief slide. Questions only: they never point to an answer. */
 export const DEBRIEF_QUESTIONS: Record<string, string[]> = {
+  "share-budget": ["In which regions does the leader of this segment win? Is it the same firm everywhere?", "Where did a firm with a small total share still lead one region? What does that say about targeting?"],
+  "share-wellness": ["In which regions does the leader of this segment win? Is it the same firm everywhere?", "Where did a firm with a small total share still lead one region? What does that say about targeting?"],
+  "share-older": ["In which regions does the leader of this segment win? Is it the same firm everywhere?", "Where did a firm with a small total share still lead one region? What does that say about targeting?"],
+  "share-fitness": ["In which regions does the leader of this segment win? Is it the same firm everywhere?", "Where did a firm with a small total share still lead one region? What does that say about targeting?"],
+  "share-business": ["In which regions does the leader of this segment win? Is it the same firm everywhere?", "Where did a firm with a small total share still lead one region? What does that say about targeting?"],
+  scorecard: [
+    "Which scored area separates the top firms from the rest this round?",
+    "Is your team strongest in the area it planned to be strong in?",
+  ],
+  financials: [
+    "Which firms sold the most units, and which made the most profit? Are they the same firms?",
+    "What could explain a firm with high revenue but a low margin?",
+  ],
   leaderboard: [
     "Which part of the scorecard moved your total the most this round? Did you expect that?",
     "What did the firms that moved up do differently from last round?",
