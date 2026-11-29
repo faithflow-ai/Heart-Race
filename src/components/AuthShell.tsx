@@ -10,7 +10,7 @@ export function AuthShell({ children, title, sub }: { children: React.ReactNode;
         <svg className="auth-pulse" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true">
           <polyline points="0,50 120,50 140,30 160,70 185,8 210,50 260,50 275,40 290,50 400,50" fill="none" stroke="var(--pulse)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <h2 className="auth-head">Launch a smart health wearables company. Beat seven rivals to the buyers who matter.</h2>
+        <h2 className="auth-head">Build the brand. Win the market. Every decision counts.</h2>
         <ul className="auth-points">
           <li>Pick your segments and design products for them</li>
           <li>Win partners and buyers in four regions</li>
