@@ -369,56 +369,68 @@ function toLocalInput(iso: string, tz: string) {
 
 function ShowcasePanel({ id, sc }: { id: string; sc: NonNullable<Overview["showcase"]> }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [pairDone, setPairDone] = useState<boolean | null>(null);
   const total = sc.stopAfter ?? ROUNDS.final + 1;
+  const label = (p: { classes: { built: number; total: number }[] }) =>
+    p.classes.map((c, i) => `${i === 0 ? "Finished class" : "Class in progress"}: ${c.built} of ${c.total}`).join(" · ");
+  /** Build both classes on the server, a chunk at a time, until both are done. Retries a failed chunk. */
   async function finish() {
-    try {
-      let done = false;
-      while (!done) {
-        const st = await api(`/api/games/${id}/showcase`, { body: {} });
-        setBusy(`Playing the rounds: ${st.built} of ${st.total} done…`);
-        done = st.done;
+    let fails = 0;
+    for (;;) {
+      try {
+        const p = await api(`/api/games/${id}/showcase/finish`, { body: {} });
+        fails = 0;
+        setBusy(`Building… ${label(p)} rounds played`);
+        if (p.done) break;
+      } catch (e) {
+        if (++fails >= 5) {
+          setBusy(`${(e as Error).message} Reload this page to pick up where it stopped.`);
+          return;
+        }
+        setBusy("A round took too long. Trying again…");
       }
-      window.location.reload();
-    } catch (e) {
-      setBusy((e as Error).message);
     }
+    window.location.reload();
   }
   async function rebuild() {
-    if (!window.confirm("Rebuild both showcase classes (the finished class and the class in progress) on the simulation's current rules?\n\nEvery round is replayed from the Practice round. The classes, teams and guest login stay the same. It takes a few minutes; keep this page open.")) return;
+    if (!window.confirm("Rebuild both showcase classes (the finished class and the class in progress) on the simulation's current rules?\n\nEvery round is replayed from the Practice round. The classes, teams and guest login stay the same. It takes a minute or two. If you leave the page, opening either showcase class finishes the job.")) return;
     try {
       setBusy("Starting over…");
-      const r = await api(`/api/games/${id}/showcase/reset`, { body: {} });
-      for (const gid of r.ids as string[]) {
-        let done = false;
-        let fails = 0;
-        while (!done) {
-          try {
-            const st = await api(`/api/games/${gid}/showcase`, { body: {} });
-            setBusy(`${gid === r.ids[0] ? "Finished class" : "Class in progress"}: ${st.built} of ${st.total} rounds played…`);
-            done = st.done;
-            fails = 0;
-          } catch (e) {
-            // A round can time out on the free hosting tier; try it again a few times before giving up.
-            if (++fails >= 3) throw e;
-            setBusy("A round took too long. Trying again…");
-          }
-        }
-      }
-      window.location.reload();
+      await api(`/api/games/${id}/showcase/reset`, { body: {} });
     } catch (e) {
-      setBusy(`${(e as Error).message} Open each showcase class and click Continue building to finish.`);
+      setBusy((e as Error).message);
+      return;
     }
+    await finish();
   }
+  // Opening either class picks up an unfinished build of the pair (for example after a closed tab).
+  useEffect(() => {
+    let live = true;
+    api(`/api/games/${id}/showcase/finish`, { method: "GET" })
+      .then((p) => {
+        if (!live) return;
+        setPairDone(p.done);
+        if (!p.done) {
+          setBusy(`Finishing an unfinished build… ${label(p)} rounds played`);
+          void finish();
+        }
+      })
+      .catch(() => live && setPairDone(sc.built >= total));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
   const site = typeof window !== "undefined" ? window.location.origin : "";
   return (
     <div className="panel" style={{ borderColor: "var(--accent)" }}>
       <h2 style={{ marginTop: 0 }}>Showcase class: guest login for colleagues</h2>
-      {sc.built < total && (
+      {(pairDone === false || (pairDone === null && sc.built < total)) && (
         <div className="notice warn">
-          {sc.built} of {total} rounds are played. <button disabled={!!busy} onClick={finish}>{busy ?? "Continue building"}</button>
+          {busy ?? `${sc.built} of ${total} rounds are played.`} {!busy && <button onClick={finish}>Continue building</button>}
         </div>
       )}
-      {sc.built >= total && (
+      {pairDone !== false && sc.built >= total && (
         <p className="small">
           <button disabled={!!busy} onClick={rebuild}>{busy ?? "Rebuild on current rules"}</button>{" "}
           <span className="muted">Replays both showcase classes after the simulation's rules change. Same teams, same guest login.</span>

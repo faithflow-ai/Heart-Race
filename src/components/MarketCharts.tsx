@@ -34,7 +34,7 @@ function FirmName({ f, color, mine }: { f: MarketFirm | undefined; color: string
 }
 
 /** Donut of share of units sold. Slices in firm colors, white gaps, the center names the leader (or your share). */
-export function Donut({ cell, colors, me, size = 180, title }: { cell: ShareCell; colors: Record<string, string>; me?: string; size?: number; title: string }) {
+export function Donut({ cell, colors, names, me, size = 180, title }: { cell: ShareCell; colors: Record<string, string>; names: Record<string, string>; me?: string; size?: number; title: string }) {
   const R = size / 2, r0 = R * 0.6;
   const mine = me ? cell.entries.find((e) => e.id === me) : undefined;
   let a = -Math.PI / 2;
@@ -47,7 +47,7 @@ export function Donut({ cell, colors, me, size = 180, title }: { cell: ShareCell
     const p = (ang: number, rad: number) => `${R + rad * Math.cos(ang)},${R + rad * Math.sin(ang)}`;
     return { e, d: `M${p(a0, R)} A${R},${R} 0 ${large} 1 ${p(a1, R)} L${p(a1, r0)} A${r0},${r0} 0 ${large} 0 ${p(a0, r0)} Z`, full: false };
   });
-  const label = cell.entries.map((e) => `${e.id}: ${pct(e.share)}`).join(", ");
+  const label = cell.entries.map((e) => `${names[e.id] ?? "Firm"}: ${pct(e.share)}`).join(", ");
   return (
     <figure className="donut" style={{ width: size }}>
       <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={`${title}. ${cell.entries.length ? label : "No sales"}`}>
@@ -99,9 +99,12 @@ export function ShareExplorer({ view, me, startSegment }: { view: MarketView; me
   const [seg, setSeg] = useState(startSegment ?? SEGMENTS[0].id);
   const [reg, setReg] = useState<RegionOrAll>("all");
   const colors = firmColors(view.firms);
+  const names = Object.fromEntries(view.firms.map((f) => [f.id, f.name]));
   const cell = view.cells[`${seg}_${reg}`];
   const segName = SEGMENTS.find((s) => s.id === seg)?.name ?? seg;
   const regName = REGION_OPTS.find((r) => r.id === reg)?.name ?? reg;
+  const entrant = view.firms.find((f) => f.entrant);
+  const entrantSeg = entrant && SEGMENTS.find((s) => view.cells[`${s.id}_all`]?.entries.some((e) => e.id === entrant.id))?.id;
   return (
     <div className="panel" id="share">
       <h2 style={{ marginTop: 0 }}>Share by segment and region</h2>
@@ -112,12 +115,13 @@ export function ShareExplorer({ view, me, startSegment }: { view: MarketView; me
         {REGION_OPTS.map((r) => <button key={r.id} role="tab" aria-selected={r.id === reg} className={r.id === reg ? "on" : ""} onClick={() => setReg(r.id)}>{r.name}</button>)}
       </div>
       <div className="share-pair">
-        <Donut cell={cell} colors={colors} me={me} title={`${segName}, ${regName}`} />
+        <Donut cell={cell} colors={colors} names={names} me={me} title={`${segName}, ${regName}`} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <ShareTable cell={cell} firms={view.firms} colors={colors} me={me} />
           <p className="small muted">Share of units sold here, all firms together ({num(cell.unitsSold)} units). Change is in percentage points since last round.</p>
         </div>
       </div>
+      {entrant && !cell.entries.some((e) => e.id === entrant.id) && <p className="small muted">{entrant.name.replace(" (new entrant)", "")}, the new entrant, sells only in {SEGMENTS.find((s) => s.id === entrantSeg)?.name ?? "one segment"}, so it isn't in this table.</p>}
       {view.entrantRegionsMissing && <p className="small muted">This round was played before sales by region were saved for the new entrant, so it appears under All regions only.</p>}
     </div>
   );
@@ -126,11 +130,12 @@ export function ShareExplorer({ view, me, startSegment }: { view: MarketView; me
 /** All five regions views of one segment at once (the Debrief slide). */
 export function RegionDonuts({ view, segment, me }: { view: MarketView; segment: string; me?: string }) {
   const colors = firmColors(view.firms);
+  const names = Object.fromEntries(view.firms.map((f) => [f.id, f.name]));
   return (
     <div className="region-donuts">
       {REGION_OPTS.map((r) => (
         <div key={r.id} className={r.id === "all" ? "rd all" : "rd"}>
-          <Donut cell={view.cells[`${segment}_${r.id}`]} colors={colors} me={me} size={r.id === "all" ? 240 : 140} title={r.id === "all" ? "All regions" : r.name} />
+          <Donut cell={view.cells[`${segment}_${r.id}`]} colors={colors} names={names} me={me} size={r.id === "all" ? 240 : 140} title={r.id === "all" ? "All regions" : r.name} />
           <ShareTable cell={view.cells[`${segment}_${r.id}`]} firms={view.firms} colors={colors} me={me} limit={r.id === "all" ? 8 : 3} />
         </div>
       ))}
@@ -140,11 +145,10 @@ export function RegionDonuts({ view, segment, me }: { view: MarketView; segment:
 
 /** Each segment by each region: the team's share and rank in every cell. Target cells highlighted. */
 export function RankGrid({ view, me, targets }: { view: MarketView; me: string; targets: string[] }) {
-  const firmsCount = view.firms.length;
   return (
     <div className="panel" id="rank">
       <h2 style={{ marginTop: 0 }}>Where you rank</h2>
-      <p className="small muted">Your share of units sold and your rank among all {firmsCount} firms, in every segment and region. Outlined boxes are your target cells, the ones your Market score counts.</p>
+      <p className="small muted">Your share of units sold and your rank in every segment and region. "#2 of 7" means you were second among the 7 firms that sold there (firms with no sales there are not counted). Outlined boxes are your target cells, the ones your Market score counts.</p>
       <div className="scroll">
         <table className="rank-grid">
           <thead><tr><th>Segment</th>{REGION_OPTS.map((r) => <th key={r.id} className="num">{r.name}</th>)}</tr></thead>

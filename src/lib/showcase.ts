@@ -238,18 +238,51 @@ function reflection(t: Team, round: number, prev: RoundResult | null, firmId: st
  * start them over at the Practice round, keeping the classes, teams, fake students and the guest login.
  * The page then replays them with showcaseStep, so they follow the simulation's current rules.
  */
-export async function resetShowcase(instructor: User, gameId: string): Promise<{ ids: string[] }> {
+/** Both classes of a showcase pair, finished class first. */
+async function pairIds(instructorId: string, gameId: string): Promise<string[]> {
   const g = await getGame(gameId);
-  if (!g || g.instructor_id !== instructor.id) throw new HttpError(404, "Class not found.");
+  if (!g || g.instructor_id !== instructorId) throw new HttpError(404, "Class not found.");
   const sc = showcaseInfo(g);
   if (!sc) throw new HttpError(400, "This isn't a showcase class.");
   let full = g;
   if (sc.stopAfter) {
-    const owner = await q<{ id: string }>("select id from games where instructor_id = $1 and settings->'showcase'->>'pairId' = $2", [instructor.id, g.id]);
+    const owner = await q<{ id: string }>("select id from games where instructor_id = $1 and settings->'showcase'->>'pairId' = $2", [instructorId, g.id]);
     if (owner[0]) full = (await getGame(owner[0].id))!;
   }
   const pairId = showcaseInfo(full)?.pairId;
-  const ids = [full.id, ...(pairId && pairId !== full.id ? [pairId] : [])];
+  return [full.id, ...(pairId && pairId !== full.id ? [pairId] : [])];
+}
+
+/** How far each class of the pair is built. */
+export async function showcaseProgress(instructorId: string, gameId: string) {
+  const out: { id: string; built: number; total: number }[] = [];
+  for (const id of await pairIds(instructorId, gameId)) {
+    const sc = showcaseInfo((await getGame(id))!)!;
+    out.push({ id, built: sc.built, total: sc.stopAfter ?? ROUNDS.final + 1 });
+  }
+  return { classes: out, done: out.every((c) => c.built >= c.total) };
+}
+
+/**
+ * Play rounds for both classes of the pair on the server until both are built or the time budget runs
+ * out. The page calls it again until done, so a slow round or a closed tab never leaves a class half-built:
+ * opening either class later picks up where it stopped.
+ */
+export async function finishShowcase(instructor: User, gameId: string, budgetMs = 40_000) {
+  const t0 = Date.now();
+  for (const id of await pairIds(instructor.id, gameId)) {
+    let st = await showcaseProgress(instructor.id, id).then((p) => p.classes.find((c) => c.id === id)!);
+    while (st.built < st.total && Date.now() - t0 < budgetMs) {
+      const r = await showcaseStep(instructor, id);
+      st = { id, built: r.built, total: r.total };
+    }
+    if (st.built < st.total) break;
+  }
+  return showcaseProgress(instructor.id, gameId);
+}
+
+export async function resetShowcase(instructor: User, gameId: string): Promise<{ ids: string[] }> {
+  const ids = await pairIds(instructor.id, gameId);
   for (const id of ids) {
     const fids = (await getFirms(id)).map((f) => f.id);
     await q("delete from results where game_id = $1", [id]);
