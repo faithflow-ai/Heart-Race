@@ -51,7 +51,8 @@ describe("cost of goods sold", () => {
     const pnl = dump.out[2].reports[dump.id].pnl;
     expect(pnl.clearanceRevenue).toBeGreaterThan(0);
     // Revenue (and the revenue goal) still include clearance; the budget base doesn't.
-    expect(dump.out[2].state.firms[dump.id].lastRevenue).toBeCloseTo(pnl.revenue - pnl.clearanceRevenue, 0);
+    // The P&L is rounded to whole dollars after lastRevenue is set, so allow up to $1 of rounding.
+    expect(Math.abs(dump.out[2].state.firms[dump.id].lastRevenue - (pnl.revenue - pnl.clearanceRevenue))).toBeLessThan(1);
   });
 
   it("lets a loss score below 0 on the Financial measure, down to the floor", () => {

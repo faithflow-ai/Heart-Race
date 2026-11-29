@@ -78,7 +78,7 @@ function Results() {
             data.reality ? (
               <RealityMap data={data.reality} planned={data.decision?.strategy?.positionMap?.dots ?? []} names={names} targets={targets} />
             ) : (
-              <p className="small muted" style={{ marginTop: 16 }}>Reality check: your team hadn&apos;t drawn a positioning map for this round. Draw one on <a href="/play/decide?tab=strategy#positioning-map">step 1 of Decisions</a> and next round&apos;s results will show where buyers actually put you.</p>
+              <p className="small muted" style={{ marginTop: 16 }}>Reality check: your team hadn&apos;t drawn a positioning map for this round. Draw one on <a href="/play/decide?tab=strategy#positioning-map">step 1 of Decisions</a> and next round&apos;s results will compare it with where your products actually sit, from their components and prices.</p>
             )
           }
         />

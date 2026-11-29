@@ -4,7 +4,7 @@ import { api, money } from "@/components/client";
 import { useTeam } from "@/components/TeamContext";
 import { ROUNDS, STUDIES, studyFromRound, type StudyId } from "@/sim/config";
 import type { StudyReport } from "@/sim/research";
-import { STUDY_INFO } from "@/sim/content";
+import { STUDY_INFO, STUDY_METHODS } from "@/sim/content";
 import { Empty } from "@/components/Empty";
 
 export default function ResearchPage() {
@@ -88,7 +88,14 @@ export default function ResearchPage() {
                       <details className="small">
                         <summary className="muted">More about this study</summary>
                         <p style={{ margin: "4px 0" }}><b>What&apos;s in it:</b> {STUDY_INFO[s].contents}</p>
-                        <p style={{ margin: "4px 0" }}><b>Most useful:</b> {STUDY_INFO[s].when}</p>
+                        {STUDY_METHODS[s] && (
+                          <>
+                            <p style={{ margin: "4px 0" }}><b>What was measured:</b> {STUDY_METHODS[s].measured}</p>
+                            <p style={{ margin: "4px 0" }}><b>Buyers and period:</b> {STUDY_METHODS[s].covers}</p>
+                            <p style={{ margin: "4px 0" }}><b>How precise:</b> {STUDY_METHODS[s].precision}</p>
+                          </>
+                        )}
+                        <p style={{ margin: "4px 0" }}><b>Decision it supports:</b> {STUDY_INFO[s].when}</p>
                         <p style={{ margin: "4px 0" }}><b>Marketing idea:</b> {STUDY_INFO[s].concept}</p>
                       </details>
                     </>

@@ -88,10 +88,10 @@ export function ReportView({ round, report, score, leaderboard, names, proforma,
       {round >= 1 && (
         <>
           <div className="panel">
-            <h2 style={{ marginTop: 0 }} id="changed">What changed and why</h2>
+            <h2 style={{ marginTop: 0 }} id="changed">What changed: possible drivers</h2>
             {!r.drivers.length && <p className="muted">No sales in your target segments this round.</p>}
             <table>
-              <thead><tr><th>Product</th><th>Target segment</th><th className="num">Share last round</th><th className="num">Share now</th><th>Biggest drivers</th></tr></thead>
+              <thead><tr><th>Product</th><th>Target segment</th><th className="num">Share last round</th><th className="num">Share now</th><th>Possible drivers</th></tr></thead>
               <tbody>
                 {r.drivers.map((d, i) => (
                   <tr key={i}>
@@ -106,7 +106,7 @@ export function ReportView({ round, report, score, leaderboard, names, proforma,
                 ))}
               </tbody>
             </table>
-            <p className="small muted">Share = your units ÷ all units sold in that segment and region, averaged across regions. Drivers compare each part of buyer appeal with last round.</p>
+            <p className="small muted">Share = your units ÷ all units sold in that segment and region, averaged across regions. Possible drivers compare each part of buyer appeal (fit, price, awareness, availability and so on) with last round. They show what moved, not proof of what caused the change, because rivals moved too.</p>
           </div>
 
           <div className="grid2">
@@ -156,7 +156,7 @@ export function ReportView({ round, report, score, leaderboard, names, proforma,
                       <td className="num">{g.key === "revenue" ? money(g.actual) : g.actual}</td>
                     </tr>
                   ))}
-                  <tr><td>Sales forecast accuracy</td><td></td><td className="num">{pct(r.forecastAccuracy)}</td></tr>
+                  <tr><td>Sales forecast accuracy <span className="small muted">(forecast vs. buyers who wanted your products)</span></td><td></td><td className="num">{pct(r.forecastAccuracy)}</td></tr>
                 </tbody>
               </table>
               <h3>Money and capacity</h3>
@@ -178,7 +178,7 @@ export function ReportView({ round, report, score, leaderboard, names, proforma,
           <div className="panel">
             <h2 style={{ marginTop: 0 }} id="supply">Supply: forecast, production and sales</h2>
             <table>
-              <thead><tr><th>Product</th><th>Region</th><th className="num">Forecast</th><th className="num">Produced</th><th className="num">Demand</th><th className="num">Sold</th><th className="num">Lost (stockout)</th><th className="num">Left in stock</th></tr></thead>
+              <thead><tr><th>Product</th><th>Region</th><th className="num">Forecast</th><th className="num">Produced</th><th className="num">Demand</th><th className="num">Sold</th><th className="num">Unserved (out of stock)</th><th className="num">Left in stock</th></tr></thead>
               <tbody>
                 {r.supply.map((s, i) => (
                   <tr key={i}>
@@ -194,7 +194,7 @@ export function ReportView({ round, report, score, leaderboard, names, proforma,
                 ))}
               </tbody>
             </table>
-            {r.supply.some((s) => (s.fromRivals ?? 0) > 0) && <p className="small muted">Demand includes buyers who came over to you when a rival ran out of stock.</p>}
+            <p className="small muted">Demand is how many buyers chose your product, even if you didn&apos;t have enough to sell them. Forecast accuracy compares your forecast with demand, not with what you sold, so making too few units doesn&apos;t make a forecast look right. Bigger markets count more in the average, and a region with a forecast of 0 and no buyers counts as correct.{r.supply.some((s) => (s.fromRivals ?? 0) > 0) ? " Buyers who came over when a rival ran out of stock are included in demand and sales here, but left out of forecast accuracy, since nobody can predict a rival's stockout." : ""}</p>
           </div>
 
           <div className="grid2">
