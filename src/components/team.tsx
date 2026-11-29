@@ -9,7 +9,8 @@ export function teamColor(color: string | null | undefined, slot: number | undef
 }
 
 export function monogram(name: string) {
-  const w = name.trim().split(/\s+/).filter(Boolean);
+  // Build from the base name: drop tags in brackets, e.g. "Orvane (new entrant)" -> "OR", and stray punctuation.
+  const w = name.replace(/\([^)]*\)/g, " ").replace(/[^\p{L}\p{N}\s]/gu, "").trim().split(/\s+/).filter(Boolean);
   return ((w[0]?.[0] ?? "") + (w[1]?.[0] ?? w[0]?.[1] ?? "")).toUpperCase();
 }
 
