@@ -251,12 +251,13 @@ function Supply(c: Ctx) {
   const rows = c.r.supply.filter((x) => c.keep(x.id)).sort((a, b) => (b.accuracy ?? -1) - (a.accuracy ?? -1));
   return (
     <table className="deck-table">
-      <thead><tr><th>Firm</th><th className="num">Forecast</th><th className="num">Made</th><th className="num">Sold</th><th className="num">Missed sales (out of stock)</th><th className="num">Left over</th><th className="num">Forecast accuracy</th></tr></thead>
+      <thead><tr><th>Firm</th><th className="num">Forecast</th><th className="num">Buyers who wanted it</th><th className="num">Made</th><th className="num">Sold</th><th className="num">Missed sales (out of stock)</th><th className="num">Left over</th><th className="num">Forecast accuracy</th></tr></thead>
       <tbody>
         {rows.map((x) => (
           <tr key={x.id}>
             <td><Name c={c} id={x.id} /></td>
             <td className="num">{n0(x.forecast)}</td>
+            <td className="num">{n0(x.demand ?? 0)}</td>
             <td className="num">{n0(x.produced)}</td>
             <td className="num">{n0(x.sold)}</td>
             <td className="num" style={{ color: x.lost >= 500 ? "var(--bad)" : undefined }}>{n0(x.lost)}</td>

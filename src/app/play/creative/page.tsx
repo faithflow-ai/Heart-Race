@@ -63,9 +63,11 @@ function Milestone({ m, state, readOnly, onSaved }: { m: (typeof CREATIVE.milest
             </tbody>
           </table>
           {s.feedback && <p><b>Feedback:</b> {s.feedback}</p>}
-          <p className="small muted">
+          {m.round === ROUNDS.final ? (
+            <p className="small muted">The Final round is the last round, so this grade doesn&apos;t change any sim results. It counts as part of your final board presentation.</p>
+          ) : <p className="small muted">
             Effect in the sim: {state.boost === 0 ? "none (a 3 out of 5 is neutral)" : `${state.boost > 0 ? "+" : ""}${Math.round(state.boost * 100)}% ad effectiveness`} with each product&apos;s campaign segment, from the next round until your next creative milestone is graded.
-          </p>
+          </p>}
         </div>
       )}
     </div>
@@ -85,7 +87,7 @@ export default function CreativePage() {
     <>
       <h1>Creative work</h1>
       <p className="muted">
-        Three times in the game your team turns its campaign into real creative work and submits links to it (Google Drive, Canva, YouTube, a website builder and so on). Make sure anyone with the link can view it. Your instructor grades each set on five criteria. A grade above 3 out of 5 makes your ads work better in the sim with each product&apos;s campaign segment; a grade below 3 makes them work worse.
+        Three times in the game your team turns its campaign into real creative work and submits links to it (Google Drive, Canva, YouTube, a website builder and so on). Make sure anyone with the link can view it. Your instructor grades each set on five criteria. A grade above 3 out of 5 makes your ads work better in the sim with each product&apos;s campaign segment from the next round; a grade below 3 makes them work worse. The Final round landing page comes after the last round, so it has no effect in the sim: it is a deliverable for your final board presentation, graded on the same five criteria.
       </p>
       <div className="panel">
         <h3 style={{ marginTop: 0 }}>Your campaigns (set on the Price &amp; promotion tab)</h3>

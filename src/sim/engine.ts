@@ -90,14 +90,15 @@ export function priceFactor(seg: SegmentId, region: RegionId, price: number): nu
   const ref = refPrice(seg, region);
   const max = maxPrice(seg, region);
   if (price <= 0) return 0;
-  if (price >= max) return 0.01;
+  // Hard ceiling: nobody buys at or above the most the segment will pay.
+  if (price >= max) return 0;
   const rel = (price - ref) / ref;
   const sens = SEGMENT_PROFILES[seg].priceSensitivity;
   // Above the reference price demand falls off; below it there's a modest lift.
   const f = rel >= 0 ? Math.exp(-sens * rel * 1.5) : 1 + Math.min(0.6, -rel * sens * 0.5);
   // Taper to zero as price approaches the max the segment will pay.
   const taper = Math.min(1, (max - price) / (max - ref));
-  return Math.max(0.01, f * (rel >= 0 ? taper : 1));
+  return Math.max(0, f * (rel >= 0 ? taper : 1));
 }
 
 const regionName = (r: RegionId) => REGIONS.find((x) => x.id === r)?.name ?? r;
@@ -879,11 +880,10 @@ export function processRound(input: ProcessInput): RoundResult {
       rep.byProduct[k].revenue = Math.round(rep.byProduct[k].revenue);
     }
 
-    // Forecast accuracy (units-weighted).
-    const fcRows = rep.supply.filter((y) => y.forecast > 0 || y.sold > 0);
-    const fw = fcRows.reduce((a, y) => a + Math.max(y.forecast, y.sold), 0);
-    rep.forecastAccuracy =
-      fw > 0 ? fcRows.reduce((a, y) => a + (1 - Math.abs(y.forecast - y.sold) / Math.max(y.forecast, y.sold, 1)) * Math.max(y.forecast, y.sold), 0) / fw : 0;
+    // Forecast accuracy: forecast vs. the buyers who chose this product (demand before the team's own stock ran out),
+    // leaving out buyers who switched over from a rival's stockout. Weighted by the larger of the two, so big markets count more.
+    // A region with a 0 forecast and no buyers is a correct call (it adds nothing either way); a team with nothing on sale scores 0.
+    rep.forecastAccuracy = forecastAccuracy(rep.supply);
 
     fs.lastDecision = d;
     delete (d as FirmDecision & { _promoScale?: number })._promoScale;
@@ -932,6 +932,26 @@ export function processRound(input: ProcessInput): RoundResult {
     ? { name: EVENT_RULES.rival.brand, segment: ev.rival.segment, units: Math.round(rivalRows.reduce((a, x) => a + x.units, 0)), demand: Math.round(rivalRows.reduce((a, x) => a + x.demandUnits, 0)) }
     : undefined;
   return { round, state, reports, scores, market: { demand, unitsByFirmSegment, pricesByFirm, ...(rival ? { rival } : {}) }, decisions };
+}
+
+/** Buyers who chose this product before the team's own supply limit, not counting buyers who came over from a rival's stockout. */
+export function ownDemand(y: FirmReport["supply"][number]): number {
+  return Math.max(0, y.demand - (y.fromRivals ?? 0));
+}
+
+/** Units-weighted forecast accuracy against demand (see ownDemand). The one definition used by results, scoring and export. */
+export function forecastAccuracy(supply: FirmReport["supply"]): number {
+  if (!supply.length) return 0;
+  let w = 0;
+  let acc = 0;
+  for (const y of supply) {
+    const dmd = ownDemand(y);
+    const big = Math.max(y.forecast, dmd);
+    if (big <= 0) continue;
+    w += big;
+    acc += (1 - Math.abs(y.forecast - dmd) / big) * big;
+  }
+  return w > 0 ? acc / w : 1;
 }
 
 function round1(n: number) {
@@ -1041,13 +1061,15 @@ function scoreRound(
     // reduced only when partner margins run above what's normal for the target segments' channels.
     const tRegions = d.strategy.targetRegions.length ? d.strategy.targetRegions : regionIds.filter((r) => fs.regions[r]);
     const liveIds = Object.values(fs.products).filter((p) => !p.retired && p.launchRound <= state.round).map((p) => p.spec.id);
+    // Use the trade money actually paid (after any budget cut), the same amount that set stocking in the market.
+    const fundedTrade = (pid: string, r: RegionId) => rep.promo?.find((x) => x.productId === pid && x.region === r)?.spend.trade ?? 0;
     let cov = 0;
     let covW = 0;
     for (const s of targets)
       for (const r of tRegions) {
         const w = demand[s][r];
         const best = liveIds.length
-          ? Math.max(...liveIds.map((pid) => availability(fs, r, s, Math.max(0, Number(d.plan[pid]?.[r]?.media?.trade) || 0)).total))
+          ? Math.max(...liveIds.map((pid) => availability(fs, r, s, fundedTrade(pid, r)).total))
           : availability(fs, r, s, 0).total;
         cov += w * best;
         covW += w;

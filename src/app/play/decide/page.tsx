@@ -458,7 +458,7 @@ function ProductCard({ p, committed, onRemove }: { p: ProductSpec; committed?: T
             {sel("water")}
             {sel("privacy")}
             <div>
-              <label>Premium app plan ($/month, 0 = none)</label>
+              <label title="Each round is a quarter, so subscribers pay 3 months of the plan per round.">Premium app plan ($/month, 0 = none; 3 months billed per round)</label>
               <NumIn value={p.subscriptionPrice} step={1} onChange={(v) => set(`${base}.subscriptionPrice`, v ?? 0)} />
             </div>
           </div>
@@ -809,7 +809,7 @@ function Production() {
             <NumIn value={d.capacityExpansion} step={5000} onChange={(v) => set("capacityExpansion", v ?? 0)} />
           </div>
           <p className="small muted" style={{ flex: 1 }}>
-            Costs {money(PRODUCTION.expansionCostPerUnit)} per unit of capacity from company capital ({money(d.capacityExpansion * PRODUCTION.expansionCostPerUnit)} now). It comes online next round, and every unit of capacity costs {money(PRODUCTION.fixedCostPerCapacityUnit)} per round whether you use it or not.
+            Costs {money(PRODUCTION.expansionCostPerUnit)} per unit of capacity from company capital ({money(d.capacityExpansion * PRODUCTION.expansionCostPerUnit)} now). It comes online next round, and every unit of capacity costs ${PRODUCTION.fixedCostPerCapacityUnit.toFixed(2)} per round whether you use it or not (so {num(cap)} units of capacity cost {money(cap * PRODUCTION.fixedCostPerCapacityUnit)} a round).
           </p>
         </div>
       </div>
@@ -822,7 +822,7 @@ function Review() {
   const t = team!;
   const d = t.decision;
   const b = t.budget;
-  const [proj, setProj] = useState<null | { pnl: Record<string, number>; supply: { productId: string; region: string; demand: number; sold: number; lost: number; endInventory: number }[]; notes: string[] }>(null);
+  const [proj, setProj] = useState<null | { pnl: Record<string, number>; supply: { productId: string; region: string; forecast: number; demand: number; sold: number; lost: number; endInventory: number }[]; notes: string[] }>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const round = t.game.round;
@@ -906,12 +906,13 @@ function Review() {
                 <div className="stat"><div className="k">Units short</div><div className="v">{num(proj.supply.reduce((a, s) => a + s.lost, 0))}</div></div>
               </div>
               <table style={{ marginTop: 12 }}>
-                <thead><tr><th>Product</th><th>Region</th><th className="num">Demand</th><th className="num">Sold</th><th className="num">Short</th><th className="num">Left over</th></tr></thead>
+                <thead><tr><th>Product</th><th>Region</th><th className="num">Your forecast</th><th className="num">Demand</th><th className="num">Sold</th><th className="num">Short</th><th className="num">Left over</th></tr></thead>
                 <tbody>
                   {proj.supply.map((s, i) => (
                     <tr key={i}>
                       <td>{d.products.find((p) => p.id === s.productId)?.name}</td>
                       <td>{REGIONS.find((r) => r.id === s.region)?.name}</td>
+                      <td className="num">{num(s.forecast)}</td>
                       <td className="num">{num(s.demand)}</td>
                       <td className="num">{num(s.sold)}</td>
                       <td className="num">{num(s.lost)}</td>
@@ -920,6 +921,7 @@ function Review() {
                   ))}
                 </tbody>
               </table>
+              <p className="small muted">Your forecast is graded against demand (buyers who choose your product), not against what you sell. Making fewer units than buyers want doesn&apos;t make a low forecast correct.</p>
               {proj.notes.map((n, i) => <div key={i} className="notice info">{n}</div>)}
             </>
           )}

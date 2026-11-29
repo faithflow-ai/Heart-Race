@@ -223,8 +223,8 @@ export function RealityMap({ data, planned, names, targets }: { data: RealityDat
   };
   return (
     <div className="reality">
-      <h3 style={{ marginBottom: 4 }}>Reality check: your <Term t="positioning map">positioning map</Term> vs. how buyers see it</h3>
-      <p className="small muted" style={{ marginTop: 0 }}>Hollow red rings are where your team placed its products. Solid red dots are where buyers put them after this round. Grey dots are rivals (hover for names).{data.segments.length ? " Numbered areas are where each segment's ideal product sits, from your Customer needs study." : " Buy the Customer needs study to see where each segment's ideal product sits."}</p>
+      <h3 style={{ marginBottom: 4 }}>Reality check: your <Term t="positioning map">positioning map</Term> vs. the product and price map</h3>
+      <p className="small muted" style={{ marginTop: 0 }}>Hollow red rings are where your team placed its products. Solid red dots are where your products actually sit, placed from their components and prices (not from a buyer survey). Grey dots are rivals (hover for names).{data.segments.length ? " Numbered areas are where each segment's ideal product sits, from your Customer needs study." : " Buy the Customer needs study to see where each segment's ideal product sits."}</p>
       <div className="reality-grid">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Map of ${ax.name} against ${ay.name}`} className="mapsvg">
           <rect x={P} y={P} width={W - P * 2} height={H - P * 2} fill="none" stroke="var(--line)" />

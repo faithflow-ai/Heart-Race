@@ -18,7 +18,7 @@ import {
   type StudyId,
   type ToneId,
 } from "./config";
-import { CHANNEL_PUSH, REGION_PROFILES, SEGMENT_PROFILES, TRADE_PROMO } from "./market";
+import { CHANNEL_PUSH, DEMAND_MODEL, REGION_PROFILES, SEGMENT_PROFILES, TRADE_PROMO } from "./market";
 import { baseDemand, channelMargin, marginCut, maxPrice, refPrice } from "./engine";
 import { regionIds } from "./product";
 import type { FirmMeta, RoundResult } from "./types";
@@ -107,7 +107,7 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
       return {
         study,
         title,
-        intro: `Expected buyers next round (${nextRound === 7 ? "Final" : "Round " + nextRound}) by segment and region, within about 5%.`,
+        intro: `Potential buyers in ${nextRound === 7 ? "the Final round" : "Round " + nextRound}${ctx.round === 0 ? " (the first round with sales)" : " (the round you are deciding now)"}, by segment and region. This is everyone in the segment who will buy a wearable from any firm, not your sales: your sales depend on how many of them choose you. Figures are rounded to the nearest 1,000. Actual buyers differ from the model's expectation by up to ${Math.round(DEMAND_MODEL.demandNoise * 100)}% for reasons nobody can predict, so with rounding a small market can be off by more than that in percentage terms.`,
         tables: [
           {
             title: "Units",
@@ -120,14 +120,14 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
       return {
         study,
         title,
-        intro: "What typical buyers expect to pay, and the most almost anyone will pay, by region.",
+        intro: "What typical buyers expect to pay, and the ceiling, by region. The ceiling is a hard limit: at or above it, nobody in that segment buys. Demand already falls off steeply as a price nears it. Ceilings are rounded down to the nearest $10.",
         tables: [
           {
             title: "Typical price / ceiling",
             columns: ["Segment", ...REGIONS.map((r) => r.name), "Price sensitivity"],
             rows: SEGMENTS.map((s) => [
               s.name,
-              ...regionIds.map((r) => `$${roundTo(refPrice(s.id, r), 5)} / $${roundTo(maxPrice(s.id, r), 10)}`),
+              ...regionIds.map((r) => `$${roundTo(refPrice(s.id, r), 5)} / $${Math.floor(maxPrice(s.id, r) / 10) * 10}`),
               SEGMENT_PROFILES[s.id].priceSensitivity >= 2 ? "Very high" : SEGMENT_PROFILES[s.id].priceSensitivity >= 1.3 ? "Medium" : "Low",
             ]),
           },
@@ -165,7 +165,7 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
             if (!aw) continue;
             rows.push([ps.spec.name, REGIONS.find((x) => x.id === r)!.name, ...SEGMENTS.map((s) => pct(aw[s.id] ?? 0))]);
           }
-      return { study, title, intro: "Share of buyers who know each of your products, after last round.", tables: [{ title: "Awareness", columns: ["Product", "Region", ...SEGMENTS.map((s) => s.name)], rows: rows.length ? rows : [["No products on the market yet", "", "", "", "", "", ""]] }] };
+      return { study, title, intro: "Share of buyers in each segment who know each of your products from consumer ads, after last round. About two-thirds of it carries into the next round. Buyers can also meet your brand at the shelf when trade promotion pays partners for push; that in-store exposure lasts only the round you pay for it and isn't counted here.", tables: [{ title: "Awareness", columns: ["Product", "Region", ...SEGMENTS.map((s) => s.name)], rows: rows.length ? rows : [["No products on the market yet", "", "", "", "", "", ""]] }] };
     }
     case "satisfaction": {
       const latest = ctx.latest;
@@ -173,10 +173,18 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
       if (latest) {
         const fs = latest.state.firms[ctx.firmId];
         for (const ps of Object.values(fs?.products ?? {})) if (fs.satisfaction[ps.spec.id] !== undefined) rows.push([ps.spec.name, pct(fs.satisfaction[ps.spec.id])]);
-        const all = Object.values(latest.state.firms).flatMap((f) => Object.values(f.satisfaction));
-        if (all.length) rows.push(["Industry average", pct(all.reduce((a, b) => a + b, 0) / all.length)]);
+        // Industry average weighted by units sold last round, so a big seller counts more than a product that barely sold.
+        let wSum = 0;
+        let wSat = 0;
+        for (const [fid, f] of Object.entries(latest.state.firms))
+          for (const [pid, sat] of Object.entries(f.satisfaction)) {
+            const u = latest.reports[fid]?.byProduct[pid]?.units ?? 0;
+            wSum += u;
+            wSat += u * sat;
+          }
+        if (wSum > 0) rows.push(["Industry average (weighted by units sold last round)", pct(wSat / wSum)]);
       }
-      return { study, title, intro: "Buyer satisfaction after purchase. It drives repeat buying and word of mouth. Fit, fair prices, honest ads and staying in stock all help.", tables: [{ title: "Satisfaction", columns: ["Product", "Satisfaction"], rows: rows.length ? rows : [["No sales yet", ""]] }] };
+      return { study, title, intro: "Buyer satisfaction after purchase, on a 0-100% index for each product. It is built from fit (40%), a fair price (25%), honest ad claims (20%) and staying in stock (15%), and half of it carries into the next round. A higher index makes that product more appealing to buyers in later rounds (word of mouth and reputation) and counts in your Customer score. The model doesn't track individual buyers coming back to buy again.", tables: [{ title: "Satisfaction", columns: ["Product", "Satisfaction"], rows: rows.length ? rows : [["No sales yet", ""]] }] };
     }
     case "competitors": {
       const latest = ctx.latest;
@@ -193,12 +201,17 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
             });
           }),
         });
+        // Same denominator as the scorecard: every unit sold in the segment, including the new entrant's.
         const totals: Record<string, number> = {};
         for (const u of Object.values(latest.market.unitsByFirmSegment)) for (const [s, n] of Object.entries(u)) totals[s] = (totals[s] ?? 0) + (n ?? 0);
+        const entrant = latest.market.rival;
+        if (entrant) totals[entrant.segment] = (totals[entrant.segment] ?? 0) + entrant.units;
+        const shareRows = ctx.firms.map((f) => [f.name, ...SEGMENTS.map((s) => pct(totals[s.id] ? (latest.market.unitsByFirmSegment[f.id]?.[s.id] ?? 0) / totals[s.id] : 0))]);
+        if (entrant) shareRows.push([`${entrant.name} (new entrant)`, ...SEGMENTS.map((s) => (s.id === entrant.segment && totals[s.id] ? pct(entrant.units / totals[s.id]) : pct(0)))]);
         tables.push({
-          title: "Share of units sold by segment",
+          title: "Share of units sold by segment (all firms in the market, including any new entrant; each column adds to 100%)",
           columns: ["Firm", ...SEGMENTS.map((s) => s.name)],
-          rows: ctx.firms.map((f) => [f.name, ...SEGMENTS.map((s) => pct(totals[s.id] ? (latest.market.unitsByFirmSegment[f.id]?.[s.id] ?? 0) / totals[s.id] : 0))]),
+          rows: shareRows,
         });
         tables.push({
           title: "Estimated promotion spending",
@@ -219,15 +232,15 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
       for (const r of regionIds) {
         const here = REGION_PROFILES[r].channels;
         tables.push({
-          title: `Where each segment shops: ${regName(r)}`,
+          title: `Where each segment shops: ${regName(r)} (share of all the segment's buyers; each column adds to 100%)`,
           columns: ["Channel", ...SEGMENTS.map((s) => s.name)],
           rows: CHANNELS.map((c) => [
             c.name,
             ...SEGMENTS.map((s) => {
-              if (!here.includes(c.id)) return "Not in region";
-              const mix = SEGMENT_PROFILES[s.id].channelMix;
-              const tot = here.reduce((a, ch) => a + (mix[ch] ?? 0), 0) || 1;
-              return pct(roundTo((mix[c.id] ?? 0) / tot, 0.05));
+              // Same shares the market uses: buyers who prefer a channel this region doesn't have can't be reached here.
+              const v = SEGMENT_PROFILES[s.id].channelMix[c.id] ?? 0;
+              if (!here.includes(c.id)) return v > 0 ? `${pct(roundTo(v, 0.05))} (not in this region, so these buyers can't be reached here)` : "Not in region";
+              return pct(roundTo(v, 0.05));
             }),
           ]),
         });
@@ -282,7 +295,7 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
       return {
         study,
         title,
-        intro: "Where your buyers shop in each region, which partners reach them, how hard each type of partner pushes your brand when you pay for trade promotion, and the leverage you've built. Distributor and local-partner entry modes add a few points of margin on top of these terms.",
+        intro: "Where your buyers shop in each region, which partners reach them, how hard each type of partner pushes your brand when you pay for trade promotion, and the leverage you've built. Four separate things set what a channel costs and how many buyers it reaches. (1) Setup fee: a one-time fee to open a channel in a region. (2) Entry mode: how you entered the region; it scales reach in every channel there, and distributor and local-partner modes add a few points of margin on top of these terms. (3) Leverage: margin cuts you earn from units sold through that channel. (4) Trade promotion: set per product per region, and every partner channel you're open in that region responds to it at its own rate.",
         tables,
       };
     }

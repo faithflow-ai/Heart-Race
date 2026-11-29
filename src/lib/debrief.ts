@@ -6,6 +6,7 @@
 import { AD_MEDIA, CHANNELS, REGIONS, ROUNDS, SEGMENTS, type SegmentId } from "@/sim/config";
 import type { RoundResult } from "@/sim/types";
 import { segmentPanels } from "./insights";
+import { ownDemand } from "@/sim/engine";
 
 export interface DebriefFirm { id: string; name: string; is_ai: boolean; slot: number }
 
@@ -21,7 +22,7 @@ export interface DebriefRound {
     biggestGap: { id: string; actual: number; potential: number } | null;
   }[];
   pushPull: { id: string; ads: number; trade: number; tradeShare: number | null; channel: number; customer: number; awareness: number | null }[];
-  supply: { id: string; forecast: number; produced: number; sold: number; lost: number; leftover: number; accuracy: number | null }[];
+  supply: { id: string; forecast: number; produced: number; demand: number; sold: number; lost: number; leftover: number; accuracy: number | null }[];
   goals: { id: string; set: number; onTarget: number; rows: { label: string; goal: number | null; actual: number; key: string }[] }[];
   moments: string[];
   /** Round 1 only: how the top-scoring AI rival launched, next to each student team. */
@@ -119,6 +120,7 @@ export function debriefRound(res: RoundResult, prev: RoundResult | null, firms: 
       id: f.id,
       forecast: sum(s.map((x) => x.forecast)),
       produced: sum(s.map((x) => x.produced)),
+      demand: sum(s.map((x) => ownDemand(x))),
       sold: sum(s.map((x) => x.sold)),
       lost: sum(s.map((x) => x.lost)),
       leftover: sum(s.map((x) => x.endInventory)),
