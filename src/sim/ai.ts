@@ -30,6 +30,9 @@ import { eventSchedule } from "./eventSchedule";
 import { eventUnitCost } from "./events";
 import type { FirmDecision, FirmMeta, GameState, ProductSpec, RoundResult, Tier } from "./types";
 
+/** Lowest skill a premium rival plays its design and prices at (0-1). */
+const AI_PREMIUM_STEADY = 0.6;
+
 const segIds = SEGMENTS.map((s) => s.id) as SegmentId[];
 
 const STYLE_TARGETS: Record<AiStyle, SegmentId[][]> = {
@@ -52,7 +55,10 @@ export interface AiContext {
 export function aiDecide(firm: FirmMeta, ctx: AiContext): FirmDecision {
   const rng = mulberry32(hashString(firm.id) ^ (ctx.seed * 31 + ctx.round * 977));
   const skill = Math.max(0, Math.min(1, firm.aiLevel / 10));
-  const noise = (scale: number) => (rng() * 2 - 1) * scale * (1 - skill);
+  // A premium rival keeps its design and pricing discipline even at low difficulty (a sloppy premium
+  // brand isn't a premium brand), so classes see a credible premium rival early, not only a budget one.
+  const steady = firm.aiStyle === "premium" ? Math.max(skill, AI_PREMIUM_STEADY) : skill;
+  const noise = (scale: number) => (rng() * 2 - 1) * scale * (1 - steady);
   const fs = ctx.state?.firms[firm.id];
   const last = fs?.lastDecision ? normalizeDecision(structuredClone(fs.lastDecision)) : null;
   const d: FirmDecision = last ?? emptyDecision();
@@ -110,7 +116,7 @@ export function aiDecide(firm: FirmMeta, ctx: AiContext): FirmDecision {
     if (chosen.includes(r) || fs?.regions[r]) {
       rd.enter = true;
       if (!fs?.regions[r]) rd.entryMode = skill >= 0.6 ? "partner" : "distributor";
-      const k = 2 + Math.round(skill * 2);
+      const k = 2 + Math.round(skill * 2) + (targets.length > 1 ? Math.round(skill * 2) : 0);
       const ranked = (REGION_PROFILES[r].channels as ChannelId[])
         .map((ch) => ({ ch, w: targets.reduce((a, s) => a + (SEGMENT_PROFILES[s].channelMix[ch] ?? 0), 0) }))
         .filter((x) => x.w >= 0.1)

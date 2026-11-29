@@ -5,6 +5,7 @@ import { instructorGame } from "@/lib/access";
 import { csv, handle } from "@/lib/http";
 import { productNames, readable, type RawLog } from "@/lib/logtext";
 import { GRADE_BANDS, PEER, ROUNDS } from "@/sim/config";
+import { seasonScore } from "@/sim/grading";
 import { avgOf, combinedScore, peerSettings, reviewsFor, statusOf, windowResults } from "@/lib/peer";
 
 /** CSV exports for the gradebook: scores, final, roster, reflections, log. */
@@ -32,12 +33,12 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ id: stri
   }
 
   if (type === "final") {
-    const weighted: Record<string, number> = {};
-    for (const res of results) {
-      if (!res) continue;
-      for (const f of firms) weighted[f.id] = (weighted[f.id] ?? 0) + (res.scores[f.id]?.total ?? 0) * (ROUNDS.gradeWeights[res.round] ?? 0);
-    }
-    const counted = results.filter(Boolean).reduce((a, r) => a + (ROUNDS.gradeWeights[r!.round] ?? 0), 0) || 1;
+    // Season score = grade-weighted average of round scores + the most-improved bonus (see src/sim/grading.ts).
+    const season = Object.fromEntries(
+      firms.map((f) => [f.id, seasonScore(Object.fromEntries(results.filter(Boolean).filter((r) => r!.scores[f.id]).map((r) => [r!.round, r!.scores[f.id].total])))]),
+    );
+    const weighted: Record<string, number> = Object.fromEntries(firms.map((f) => [f.id, season[f.id].total]));
+    const counted = 1;
     const sorted = [...firms].sort((a, b) => (weighted[b.id] ?? 0) - (weighted[a.id] ?? 0));
     const bestStudent = Math.max(0.0001, ...firms.filter((f) => !f.is_ai).map((f) => weighted[f.id] ?? 0));
     const members = await q<{ user_id: string; firm_id: string; name: string; email: string }>("select m.user_id, m.firm_id, u.name, u.email from members m join users u on u.id = m.user_id where m.game_id = $1", [g.id]);
@@ -47,13 +48,15 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ id: stri
     const graded = PEER.windows.filter((w) => w.weight > 0);
     const perWindow = Object.fromEntries(graded.map((w) => [w.id, windowResults(ps[w.id], reviews, members, w.id, statusOf(ps[w.id]))]));
     const peerShare = PEER.shareOfSimGrade;
-    const rows: (string | number | null)[][] = [["team", "is_ai", "weighted_score", "rank", "pct_of_best_team", "grade_band", "student", "email", ...graded.map((w) => `peer_${w.id}`), "peer_score", "student_sim_score", "student_grade_band"]];
+    const rows: (string | number | null)[][] = [["team", "is_ai", "weighted_rounds", "improvement", "improvement_bonus", "weighted_score", "rank", "pct_of_best_team", "grade_band", "student", "email", ...graded.map((w) => `peer_${w.id}`), "peer_score", "student_sim_score", "student_grade_band"]];
     sorted.forEach((f, i) => {
       const score = Math.round(((weighted[f.id] ?? 0) / counted) * 10) / 10;
       const pctBest = f.is_ai ? null : Math.round(((weighted[f.id] ?? 0) / bestStudent) * 1000) / 10;
       const band = pctBest === null ? "" : GRADE_BANDS.find((b) => pctBest >= b.min)!.band;
       const ms = members.filter((m) => m.firm_id === f.id);
-      if (f.is_ai || !ms.length) rows.push([f.name, f.is_ai ? "yes" : "no", score, i + 1, pctBest, band, "", "", ...graded.map(() => ""), "", "", ""]);
+      const sz = season[f.id];
+      const parts = [Math.round(sz.weighted * 10) / 10, sz.improvement === null ? "" : Math.round(sz.improvement * 10) / 10, sz.bonus];
+      if (f.is_ai || !ms.length) rows.push([f.name, f.is_ai ? "yes" : "no", ...parts, score, i + 1, pctBest, band, "", "", ...graded.map(() => ""), "", "", ""]);
       // Student sim score = team part (percent of best team, capped at 100) x 80% + peer score x 20%.
       // With no peer score yet, the team part alone counts.
       for (const m of ms) {
@@ -61,7 +64,7 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ id: stri
         const peer = combinedScore(Object.fromEntries(graded.map((w) => [w.id, perWindow[w.id][m.user_id]])));
         const team = Math.min(100, pctBest ?? 0);
         const student = Math.round((peer === null ? team : team * (1 - peerShare) + peer * peerShare) * 10) / 10;
-        rows.push([f.name, "no", score, i + 1, pctBest, band, m.name, m.email, ...wins, peer, student, GRADE_BANDS.find((b) => student >= b.min)!.band]);
+        rows.push([f.name, "no", ...parts, score, i + 1, pctBest, band, m.name, m.email, ...wins, peer, student, GRADE_BANDS.find((b) => student >= b.min)!.band]);
       }
     });
     return csv(`${slug}-final-scores.csv`, rows);

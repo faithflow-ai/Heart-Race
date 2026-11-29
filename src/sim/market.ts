@@ -242,6 +242,8 @@ export const DEMAND_MODEL = {
   claimBonus: 0.06,
   /** Unsupported claims still lift sales now (a bit) but hurt satisfaction. */
   falseClaimSalesBonus: 0.03,
+  /** How much a firm's other products add in a segment-region on top of its strongest one (1 = full, 0 = nothing). */
+  siblingOverlap: 0.25,
   /** Pull of the "don't buy any of these" option (a decent product scores about 0.2). */
   outsideOption: 0.35,
   /** Satisfaction effect on attractiveness: (1 + k * (sat - 0.6)). */
