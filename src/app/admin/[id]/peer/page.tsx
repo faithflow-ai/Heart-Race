@@ -1,5 +1,6 @@
 "use client";
 import { Fragment, use, useEffect, useState } from "react";
+import { GuestLock } from "@/components/GuestContext";
 import { api, fmtTime } from "@/components/client";
 import { PEER } from "@/sim/config";
 import type { PeerFlag, PeerResult, ReviewRow } from "@/lib/peer";
@@ -28,12 +29,14 @@ function Override({ gameId, w, m, onSaved }: { gameId: string; w: Win; m: Member
     onSaved();
   };
   return (
+    <GuestLock>
     <span className="row" style={{ gap: 4 }}>
       <input type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} style={{ width: 90 }} placeholder="0 to 100" />
       <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reason (for your records)" style={{ width: 170 }} />
       <button onClick={() => save()} disabled={score === ""}>Set</button>
       {cur && <button onClick={() => save(true)}>Clear</button>}
     </span>
+    </GuestLock>
   );
 }
 
@@ -98,6 +101,7 @@ export default function PeerAdmin({ params }: { params: Promise<{ id: string }> 
         <p className="small" style={{ marginTop: 0 }}>
           <b>{STATUS[w.status]}.</b> {w.opensAt ? `Opens ${fmtTime(w.opensAt, tz)}, closes ${fmtTime(w.closesAt, tz)}.` : "Pick dates, or click Open now (it stays open 5 days unless you set a closing time)."}
         </p>
+        <GuestLock>
         <div className="row">
           <span>Opens <input type="datetime-local" value={dates.opens} onChange={(e) => setDates({ ...dates, opens: e.target.value })} style={{ width: "auto" }} /></span>
           <span>Closes <input type="datetime-local" value={dates.closes} onChange={(e) => setDates({ ...dates, closes: e.target.value })} style={{ width: "auto" }} /></span>
@@ -110,6 +114,7 @@ export default function PeerAdmin({ params }: { params: Promise<{ id: string }> 
           <input type="checkbox" checked={w.released} onChange={(e) => act({ action: "release", released: e.target.checked }, e.target.checked ? "Released. Each student can now see their own average and the comments, without names." : "Hidden from students again.")} style={{ width: "auto" }} />
           Release results to students (each sees only their own average and comments, without names). Hide any comment first in the team boxes below.
         </label>
+        </GuestLock>
         {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
       </div>
 
@@ -190,9 +195,9 @@ export default function PeerAdmin({ params }: { params: Promise<{ id: string }> 
                           return (
                             <li key={key} style={{ marginBottom: 6, opacity: hidden ? 0.55 : 1 }}>
                               <b>From {t.members.find((x) => x.id === r.rater_id)?.name}</b> ({avg(r.scores)}): <i>Did well:</i> {r.well} <i>Could improve:</i> {r.improve}{" "}
-                              <label style={{ display: "inline", fontWeight: "normal" }}>
+                              <GuestLock><label style={{ display: "inline", fontWeight: "normal" }}>
                                 <input type="checkbox" checked={hidden} onChange={(e) => act({ action: "hide", key, hidden: e.target.checked }, e.target.checked ? "Comment hidden from the student." : "Comment shown to the student.")} style={{ width: "auto" }} /> hide from student
-                              </label>
+                              </label></GuestLock>
                             </li>
                           );
                         })}

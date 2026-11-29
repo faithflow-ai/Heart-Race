@@ -26,15 +26,22 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
   const flagged = latest
     ? firms.flatMap((f) => (latest.reports[f.id]?.concerns ?? []).filter((c) => c.title.startsWith("Ad claims")).map((c) => ({ firm: f.name, ...c })))
     : [];
+  // A guest never gets logins: no demo or showcase passwords, no fake students' emails.
+  const guest = isGuest(u);
+  const settings = settingsOf(g) as unknown as Record<string, unknown>;
+  if (guest) {
+    delete settings.demo;
+    delete settings.showcase;
+  }
   return {
-    game: { ...g, settings: settingsOf(g) },
+    game: { ...g, settings },
     demo: isGuest(u) ? null : demoInfo(g),
     guest: isGuest(u),
     showcase: isGuest(u) ? null : showcaseInfo(g),
     firms: firms.map((f) => ({
       ...f,
       effectiveLevel: firmMeta(f, Math.min(g.current_round, 7)).aiLevel,
-      members: members.filter((m) => m.firm_id === f.id),
+      members: members.filter((m) => m.firm_id === f.id).map((m) => (guest ? { ...m, email: "" } : m)),
       edits: status.find((s) => s.firm_id === f.id)?.edits ?? 0,
       lastEdit: status.find((s) => s.firm_id === f.id)?.last ?? null,
       ready: ready.has(f.id),

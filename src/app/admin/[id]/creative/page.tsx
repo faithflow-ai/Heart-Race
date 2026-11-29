@@ -1,5 +1,6 @@
 "use client";
 import { use, useEffect, useState } from "react";
+import { GuestLock } from "@/components/GuestContext";
 import { api } from "@/components/client";
 import { CREATIVE, ROUNDS, SEGMENTS, TONES, type ToneId } from "@/sim/config";
 import { Empty } from "@/components/Empty";
@@ -41,6 +42,7 @@ function GradeForm({ gameId, team, m, sub, onSaved }: { gameId: string; team: Te
           <li className="muted">Submitted {new Date(sub.submitted_at).toLocaleString()}{sub.submitted_by_name ? ` by ${sub.submitted_by_name}` : ""}</li>
         </ul>
       )}
+      <GuestLock>
       <table>
         <thead><tr><th>Criterion</th>{[1, 2, 3, 4, 5].map((n) => <th key={n} className="num">{n}</th>)}</tr></thead>
         <tbody>
@@ -63,6 +65,7 @@ function GradeForm({ gameId, team, m, sub, onSaved }: { gameId: string; team: Te
         {avg !== null && <span className="small">Average {avg.toFixed(1)} → sim effect {avg === 3 ? "none" : `${avg > 3 ? "+" : ""}${Math.round((avg - 3) * CREATIVE.boostPerPoint * 100)}%`} ad effectiveness in each campaign segment</span>}
         {sub?.graded_at && <span className="small muted">Last graded {new Date(sub.graded_at).toLocaleString()}</span>}
       </div>
+      </GuestLock>
       {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
     </div>
   );
