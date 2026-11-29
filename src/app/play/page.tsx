@@ -107,7 +107,9 @@ export default function TeamHome() {
           <p>
             <a className="btn primary" href={`/play/decide${nextStep ? `?tab=${nextStep.id}` : ""}`}>{nextStep ? `Continue: ${nextStep.label} →` : "Review decisions →"}</a>
           </p>
-          <p className="small muted">Changes save automatically. Whatever is saved at the deadline is used. If you change nothing, last round&apos;s decisions carry forward.</p>
+          <p className="small muted">{team?.tryIt
+            ? <>Try-it mode: nothing you type is saved. For students, changes save automatically, whatever is saved at the deadline is used, and if they change nothing, last round&apos;s decisions carry forward.</>
+            : <>Changes save automatically. Whatever is saved at the deadline is used. If you change nothing, last round&apos;s decisions carry forward.</>}</p>
         </div>
         <div className="panel">
           <h2 style={{ marginTop: 0 }}>Last round</h2>

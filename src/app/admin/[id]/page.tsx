@@ -179,7 +179,7 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
             {students.map((f) => (
               <tr key={f.id}>
                 <td style={{ width: 180 }}>
-                  <input type="text" defaultValue={f.name} onBlur={(e) => e.target.value !== f.name && patchFirm({ firmId: f.id, name: e.target.value })} />
+                  {o.guest ? <b>{f.name}</b> : <input type="text" defaultValue={f.name} onBlur={(e) => e.target.value !== f.name && patchFirm({ firmId: f.id, name: e.target.value })} />}
                   {flagCount[f.id] ? <a href={`/admin/${id}/activity`} className="badge warn" style={{ marginTop: 4 }} title="Unusual activity flags: a reason to look closer, not proof">{flagCount[f.id]} activity flag{flagCount[f.id] === 1 ? "" : "s"}</a> : null}
                 </td>
                 <td>

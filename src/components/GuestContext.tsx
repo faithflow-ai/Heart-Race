@@ -10,13 +10,7 @@ export function GuestProvider({ guest, children }: { guest: boolean; children: R
 
 export const useGuest = () => useContext(GuestContext);
 
-/** Wraps instructor-only controls: for the guest they show but are greyed out and can't be used. */
+/** Wraps instructor-only controls: the guest doesn't see them at all. */
 export function GuestLock({ children }: { children: React.ReactNode }) {
-  const guest = useGuest();
-  if (!guest) return <>{children}</>;
-  return (
-    <fieldset disabled title="Read-only guest: this can't be changed" style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: "contents" }}>
-      {children}
-    </fieldset>
-  );
+  return useGuest() ? null : <>{children}</>;
 }
