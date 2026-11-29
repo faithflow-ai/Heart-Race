@@ -1,4 +1,5 @@
 "use client";
+import { CELL_KEYS, cellKey, cellLabel, cellRegions, cellSegments, parseCell } from "@/sim/cells";
 import { Fragment, Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api, fmtShort, money, num } from "@/components/client";
@@ -36,6 +37,9 @@ import { capitalCheck, proForma } from "@/sim/proforma";
 import { LEARN } from "@/sim/content";
 import { newProduct, quote, supportedClaims } from "@/sim/product";
 import type { FirmDecision, ProductSpec } from "@/sim/types";
+
+/** All 20 target cells in grid order (segment by segment, region by region). */
+const CELL_ORDER = [...CELL_KEYS];
 
 // Region channels (public): mirrors the hidden region settings' channel lists.
 const REGION_CHANNELS: Record<RegionId, ChannelId[]> = {
@@ -229,7 +233,15 @@ function Strategy() {
   const t = team!;
   const s = t.decision.strategy;
   const g = t.decision.goals;
-  const toggle = (path: string, list: string[], id: string) => set(path, list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  // Target cells. Older decisions only have segments and regions; show those combinations until the team ticks a box.
+  const cells = s.targetCells?.length ? s.targetCells : s.targetSegments.flatMap((sg) => s.targetRegions.map((r) => cellKey(sg, r)));
+  const toggleCell = (k: string) => {
+    const next = CELL_ORDER.filter((x) => (x === k ? !cells.includes(k) : cells.includes(x)));
+    const parsed = next.map((x) => parseCell(x)!);
+    set("strategy.targetCells", next);
+    set("strategy.targetSegments", cellSegments(parsed));
+    set("strategy.targetRegions", cellRegions(parsed));
+  };
   return (
     <>
     <div className="grid2">
@@ -278,22 +290,29 @@ function Strategy() {
       <div>
         <div className="panel">
           <p className="small notice info" style={{ marginTop: 0 }}>Pick your target segments and regions in Practice; you can change them until the Round 1 deadline (and later too).</p>
-          <h3>Target segments</h3>
-          <p className="small muted">Your Market and Customer scores count only these segments.</p>
-          {SEGMENTS.map((x) => (
-            <label className="inline" key={x.id} style={{ display: "flex" }}>
-              <input type="checkbox" checked={s.targetSegments.includes(x.id)} onChange={() => toggle("strategy.targetSegments", s.targetSegments, x.id)} />
-              {x.name}
-            </label>
-          ))}
-          <h3>Target regions</h3>
-          <p className="small muted">Your Channel score measures coverage of target buyers in these regions.</p>
-          {REGIONS.map((x) => (
-            <label className="inline" key={x.id}>
-              <input type="checkbox" checked={s.targetRegions.includes(x.id)} onChange={() => toggle("strategy.targetRegions", s.targetRegions, x.id)} />
-              {x.name}
-            </label>
-          ))}
+          <h3>Target segments by region</h3>
+          <p className="small muted">Tick each segment you go after in each region. Your Market score is your share in the ticked boxes only, with bigger boxes (more buyers) counting more. A low share where you didn&apos;t tick costs nothing. Customer and Channel scores use the same boxes.</p>
+          <div className="scroll">
+            <table className="cellgrid">
+              <thead><tr><th>Segment</th>{REGIONS.map((r) => <th key={r.id} className="num">{r.name}</th>)}</tr></thead>
+              <tbody>
+                {SEGMENTS.map((x) => (
+                  <tr key={x.id}>
+                    <td>{x.name}</td>
+                    {REGIONS.map((r) => {
+                      const k = cellKey(x.id, r.id);
+                      return (
+                        <td key={r.id} className="num">
+                          <input type="checkbox" aria-label={`${x.name} in ${r.name}`} checked={cells.includes(k)} onChange={() => toggleCell(k)} />
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!s.targetCells?.length && cells.length > 0 && <p className="small notice info">These boxes come from your target segments and regions. Tick or untick any box to make them your own.</p>}
         </div>
         <div className="panel">
           <h3 style={{ marginTop: 0 }}>Goals for this round</h3>
@@ -304,8 +323,13 @@ function Strategy() {
               <p className="small muted">{LEARN.goals}</p>
               <p className="small muted">Every goal counts. A goal left blank scores 0 in Goal accuracy.</p>
               <div className="grid2">
-                {s.targetSegments.length === 0 && <p className="small muted" style={{ gridColumn: "1 / -1" }}>Pick your target segments above to set a share goal for each one.</p>}
-                {s.targetSegments.map((id) => (
+                {cells.length === 0 && <p className="small muted" style={{ gridColumn: "1 / -1" }}>Tick your target boxes above to set a share goal for each one.</p>}
+                {s.targetCells?.length ? s.targetCells.map((k) => (
+                  <div key={k}>
+                    <label>Share of {cellLabel(k)} (%)</label>
+                    <NumIn value={g.cellShare?.[k] ?? null} onChange={(v) => set(`goals.cellShare.${k}`, v)} />
+                  </div>
+                )) : s.targetSegments.map((id) => (
                   <div key={id}>
                     <label>Share of {SEGMENTS.find((x) => x.id === id)?.name} (%)</label>
                     <NumIn value={g.segmentShare?.[id] ?? null} onChange={(v) => set(`goals.segmentShare.${id}`, v)} />

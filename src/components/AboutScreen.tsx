@@ -1,4 +1,5 @@
 "use client";
+import { cellLabel } from "@/sim/cells";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CHANNELS, MEDIA, REGIONS, ROUNDS, SEGMENTS, STUDIES, type StudyId } from "@/sim/config";
 import type { FirmDecision } from "@/sim/types";
@@ -40,6 +41,10 @@ function summary(key: string, t: TeamData): string | null {
   const live = d.products.filter((p) => !p.retire);
   const regions = REGIONS.filter((r) => d.regions[r.id]?.enter || t.regionsEntered[r.id]);
   if (key === "strategy") {
+    if (s.targetCells?.length) {
+      const cg = s.targetCells.map((k) => `${cellLabel(k)} ${d.goals.cellShare?.[k] ?? "-"}%`).join(", ");
+      return `Targets ${s.targetCells.length} segment-region cells. Posture: ${POSTURE[s.posture] ?? "not chosen"}. Share goals: ${cg}. Revenue goal: ${d.goals.revenue != null ? money(d.goals.revenue) : "not set"}.`;
+    }
     const goals = s.targetSegments.map((id) => d.goals.segmentShare?.[id]).some((v) => v != null)
       ? s.targetSegments.map((id) => `${seg(id)} ${d.goals.segmentShare?.[id] ?? "-"}%`).join(", ")
       : d.goals.share != null ? `${d.goals.share}% of target segments` : "not set";

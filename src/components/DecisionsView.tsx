@@ -1,4 +1,5 @@
 "use client";
+import { cellLabel } from "@/sim/cells";
 import { CHANNELS, CLAIMS, COMPONENTS, ENTRY_MODES, MEDIA, REGIONS, SEGMENTS, SENSORS, STUDIES, TONES, type StudyId, type ToneId } from "@/sim/config";
 import { PromoSummary } from "./PromoSummary";
 import type { FirmDecision } from "@/sim/types";
@@ -31,7 +32,8 @@ export function DecisionsView({ d, round, accepted = {} }: { d: FirmDecision; ro
   const s0 = d.strategy;
   const goalRows: [string, number | null, (v: number) => string][] = [
     ...(d.goals.share !== null && d.goals.share !== undefined ? [["Share of target segments", d.goals.share, (v: number) => `${v}%`] as [string, number | null, (v: number) => string]] : []),
-    ...s0.targetSegments.map((id) => [`Share of ${SEGMENTS.find((x) => x.id === id)?.name ?? id}`, d.goals.segmentShare?.[id] ?? null, (v: number) => `${v}%`] as [string, number | null, (v: number) => string]),
+    ...(s0.targetCells ?? []).map((k) => [`Share of ${cellLabel(k)}`, d.goals.cellShare?.[k] ?? null, (v: number) => `${v}%`] as [string, number | null, (v: number) => string]),
+    ...(s0.targetCells?.length ? [] : s0.targetSegments).map((id) => [`Share of ${SEGMENTS.find((x) => x.id === id)?.name ?? id}`, d.goals.segmentShare?.[id] ?? null, (v: number) => `${v}%`] as [string, number | null, (v: number) => string]),
     ["Revenue", d.goals.revenue, (v) => money(v)],
     ["Operating margin", d.goals.margin, (v) => `${v}%`],
     ["Awareness in targets", d.goals.awareness, (v) => `${v}%`],
@@ -49,6 +51,7 @@ export function DecisionsView({ d, round, accepted = {} }: { d: FirmDecision; ro
             <div className="muted">Posture</div><div style={{ textAlign: "left" }}>{POSTURE[s.posture] ?? <span className="muted">(not chosen)</span>}</div>
             <div className="muted">Target segments</div><div style={{ textAlign: "left" }}>{s.targetSegments.map(seg).join(", ") || <span className="muted">(none)</span>}</div>
             <div className="muted">Target regions</div><div style={{ textAlign: "left" }}>{s.targetRegions.map(reg).join(", ") || <span className="muted">(none)</span>}</div>
+            {!!s.targetCells?.length && <><div className="muted">Target cells</div><div style={{ textAlign: "left" }}>{s.targetCells.map(cellLabel).join("; ")}</div></>}
           </div>
           <details style={{ marginTop: 8 }}>
             <summary className="small">Team charter</summary>

@@ -78,7 +78,7 @@ export function normalizeDecision(d: Partial<FirmDecision> | null | undefined): 
     ...base,
     ...d,
     strategy: { ...base.strategy, ...(d.strategy ?? {}) },
-    goals: { ...base.goals, ...(d.goals ?? {}), segmentShare: { ...(d.goals?.segmentShare ?? {}) } },
+    goals: { ...base.goals, ...(d.goals ?? {}), segmentShare: { ...(d.goals?.segmentShare ?? {}) }, cellShare: { ...(d.goals?.cellShare ?? {}) } },
     regions: { ...base.regions },
     plan: {},
     products: (d.products ?? []).map((p, i) => {

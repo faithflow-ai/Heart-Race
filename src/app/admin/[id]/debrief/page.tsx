@@ -5,9 +5,12 @@ import { TeamBadge, teamColor } from "@/components/team";
 import { ROUNDS } from "@/sim/config";
 import type { DebriefRound, DebriefSeason } from "@/lib/debrief";
 import { DEBRIEF_QUESTIONS } from "@/lib/debrief-questions";
+import type { MarketView } from "@/lib/market";
+import { Financials, RegionDonuts, Standings } from "@/components/MarketCharts";
+import { SEGMENTS } from "@/sim/config";
 
 interface Firm { id: string; name: string; isAi: boolean; slot: number; color: string | null }
-interface Data { game: { id: string; name: string }; scored: number[]; firms: Firm[]; round: DebriefRound | null; season: DebriefSeason | null }
+interface Data { game: { id: string; name: string }; scored: number[]; firms: Firm[]; round: DebriefRound | null; season: DebriefSeason | null; market: MarketView | null }
 
 const pct = (x: number | null | undefined, d = 0) => (x === null || x === undefined ? "–" : `${(x * 100).toFixed(d)}%`);
 const n0 = (x: number) => Math.round(x).toLocaleString();
@@ -111,6 +114,8 @@ function buildSlides(d: Data): Slide[] {
     { id: "overview", title: "The market this round", render: Overview },
     { id: "leaderboard", title: "Leaderboard", render: Leaderboard },
     { id: "segments", title: "Who won each segment", render: Segments },
+    ...(d.market ? SEGMENTS.map((sg) => ({ id: `share-${sg.id}`, title: `Share: ${sg.name}`, render: (c: Ctx) => <RegionDonuts view={visible(c, d.market!)} segment={sg.id} /> })) : []),
+    ...(d.market ? [{ id: "scorecard", title: "Scorecard by area", render: (c: Ctx) => <div className="deck-panels"><Standings view={visible(c, d.market!)} title="Points in every scored area" /></div> }, { id: "financials", title: "Financials", render: (c: Ctx) => <div className="deck-panels"><Financials view={visible(c, d.market!)} /></div> }] : []),
     ...(d.round?.launch?.length ? [{ id: "launch", title: "How a rival launched", render: Launch }] : []),
     { id: "pushPull", title: "Push and pull", render: PushPull },
     { id: "supply", title: "Forecast vs. reality", render: Supply },
@@ -351,4 +356,17 @@ function Season(c: Ctx) {
       </table>
     </div>
   );
+}
+
+/** The market view with AI rivals (and the entrant) hidden when "Show AI rivals" is off. Shares stay shares of the whole market. */
+function visible(c: Ctx, v: MarketView): MarketView {
+  const aiShown = v.firms.filter((f) => f.isAi && !f.entrant).every((f) => c.keep(f.id));
+  const hidden = new Set(v.firms.filter((f) => f.isAi && (f.entrant ? !aiShown : !c.keep(f.id))).map((f) => f.id));
+  if (!hidden.size) return v;
+  return {
+    ...v,
+    cells: Object.fromEntries(Object.entries(v.cells).map(([k, cell]) => [k, { ...cell, entries: cell.entries.filter((e) => !hidden.has(e.id)) }])),
+    standings: v.standings.filter((x) => !hidden.has(x.id)),
+    financials: v.financials.filter((x) => !hidden.has(x.id)),
+  };
 }

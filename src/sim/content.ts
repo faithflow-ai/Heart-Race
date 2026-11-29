@@ -18,7 +18,7 @@ export const ROUND_FOCUS = [
 
 export const LEARN: Record<string, string> = {
   strategy:
-    "Segmentation, targeting and positioning (STP): pick the buyer groups you will serve and say why you are the better choice for them. The Market score counts your share only in the segments you declare here, weighted by their size, so choose deliberately.",
+    "Segmentation, targeting and positioning (STP): pick the buyer groups you will serve and say why you are the better choice for them. The Market score counts your share only in the segment-and-region boxes you tick here, weighted by how many buyers each has, so choose deliberately. You don't have to be everywhere.",
   goals:
     "Numeric goals make a plan testable. Each round the scorecard compares what you said you'd achieve with what happened. Set a share goal for each target segment: each one counts equally, and together they count as one goal. Being realistic is rewarded: a wildly optimistic goal costs you points.",
   products:
