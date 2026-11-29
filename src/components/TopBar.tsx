@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { api } from "./client";
 import { Logo } from "./Logo";
@@ -16,20 +17,20 @@ export function TopBar({ links, more, who, home = "/" }: { links: NavLink[]; mor
       </a>
       <nav aria-label="Main">
         {links.map((l) => (
-          <a key={l.href} href={l.href} className={`${on(l) ? "active" : ""} ${l.highlight ? "highlight" : ""}`} aria-current={on(l) ? "page" : undefined}>
+          <Link key={l.href} href={l.href} className={`${on(l) ? "active" : ""} ${l.highlight ? "highlight" : ""}`} aria-current={on(l) ? "page" : undefined}>
             {l.label}
             {l.badge && <span className="navbadge">{l.badge}</span>}
-          </a>
+          </Link>
         ))}
         {more && more.length > 0 && (
           <details className={`more ${more.some(on) ? "active" : ""}`}>
             <summary>More</summary>
             <div className="menu">
               {more.map((l) => (
-                <a key={l.href} href={l.href} className={on(l) ? "active" : ""}>
+                <Link key={l.href} href={l.href} className={on(l) ? "active" : ""} onClick={(e) => { const d = e.currentTarget.closest("details"); if (d) d.open = false; }}>
                   <span>{l.label}</span>
                   {l.hint && <small>{l.hint}</small>}
-                </a>
+                </Link>
               ))}
             </div>
           </details>

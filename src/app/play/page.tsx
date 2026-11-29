@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api, countdown, fmtTime, money } from "@/components/client";
 import { useTeam } from "@/components/TeamContext";
 import { stepMark, stepNote, stepStatus } from "@/components/checklist";
@@ -98,14 +99,14 @@ export default function TeamHome() {
             {steps.map((x, i) => (
               <li key={x.id}>
                 <span className={`dot ${x.state}`}>{stepMark(x)}</span>
-                <a href={`/play/decide?tab=${x.id}`}>{i + 1}. {x.label}</a>
+                <Link href={`/play/decide?tab=${x.id}`}>{i + 1}. {x.label}</Link>
                 <span className="spacer" />
                 <span className="small muted">{stepNote(x)}</span>
               </li>
             ))}
           </ul>
           <p>
-            <a className="btn primary" href={`/play/decide${nextStep ? `?tab=${nextStep.id}` : ""}`}>{nextStep ? `Continue: ${nextStep.label} →` : "Review decisions →"}</a>
+            <Link className="btn primary" href={`/play/decide${nextStep ? `?tab=${nextStep.id}` : ""}`}>{nextStep ? `Continue: ${nextStep.label} →` : "Review decisions →"}</Link>
           </p>
           <p className="small muted">{team?.tryIt
             ? <>Try-it mode: nothing you type is saved. For students, changes save automatically, whatever is saved at the deadline is used, and if they change nothing, last round&apos;s decisions carry forward.</>
