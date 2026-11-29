@@ -202,7 +202,7 @@ function ScoringStep() {
       <p>Each measure becomes 0 to 100 points against the best firm that round. Your round score is the weighted sum.</p>
       <table>
         <tbody>
-          <tr><td>Market</td><td className="num">{pct(W.market)}%</td><td>Your share of units sold in your declared target segments, weighted by segment size.</td></tr>
+          <tr><td>Market</td><td className="num">{pct(W.market)}%</td><td>Your share of units sold in the target boxes you tick (a segment in a region), weighted by how many buyers each box has.</td></tr>
           <tr><td>Customer</td><td className="num">{pct(W.customer)}%</td><td>How well your products fit those segments, plus awareness and satisfaction.</td></tr>
           <tr><td>Financial</td><td className="num">{pct(W.financial)}%</td><td>Profit before one-time costs (70%), with capacity expansion spread over 4 rounds, and gross profit per promotion dollar over the last 2 rounds (30%). A loss scores below 0.</td></tr>
           <tr><td>Channel</td><td className="num">{pct(W.channel)}%</td><td>Share of target buyers in your target regions who can find you, minus partner margin paid above what&apos;s normal for where those buyers shop.</td></tr>

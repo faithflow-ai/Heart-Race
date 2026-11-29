@@ -26,6 +26,7 @@ import { AWARENESS, CAMPAIGN, CHANNEL_PUSH, DEMAND_MODEL, REGION_PROFILES, SATIS
 import { cellPromo, claimIsTrue, emptyMedia, normalizeDecision, quote, regionIds, specProblems, unitCostAt } from "./product";
 import { mulberry32, hashString } from "./rng";
 import { fit } from "./fit";
+import { cellKey, cellSegments, targetCellsOf, type Cell } from "./cells";
 import { EVENT_RULES, eventSchedule, eventUnitCost, eventsForRound, isValueSegment, rivalFloor, type ActiveEvents } from "./events";
 
 /** Row owner for the event rival (not a firm in the class). */
@@ -917,7 +918,12 @@ export function processRound(input: ProcessInput): RoundResult {
     if (round >= 1 && sc) {
       const pnl = rep.pnl;
       rep.goals = [
-        ...(segmentShareGoals(d).length || d.goals.share === null
+        ...(d.strategy.targetCells?.length
+          ? targetCellsOf(d, []).map((c) => {
+              const k = cellKey(c.segment, c.region);
+              return { key: `share:${k}`, label: `Share of ${SEGMENTS.find((x) => x.id === c.segment)?.name ?? c.segment}, ${REGIONS.find((x) => x.id === c.region)?.name ?? c.region} (%)`, goal: d.goals.cellShare?.[k] ?? null, actual: round1((sc.cellShare?.[k] ?? 0) * 100) };
+            })
+          : segmentShareGoals(d).length || d.goals.share === null
           ? targetsOf(d).map((s) => ({ key: `share:${s}`, label: `Share of ${SEGMENTS.find((x) => x.id === s)?.name ?? s} (%)`, goal: d.goals.segmentShare[s] ?? null, actual: round1((sc.segShare?.[s] ?? 0) * 100) }))
           : [{ key: "share", label: "Share of target segments (%)", goal: d.goals.share, actual: round1(sc.raw.market * 100) }]),
         { key: "revenue", label: "Revenue ($)", goal: d.goals.revenue, actual: pnl.revenue },
@@ -945,7 +951,7 @@ export function processRound(input: ProcessInput): RoundResult {
 
   const rivalRows = rows.filter((x) => rowFirm.get(x) === RIVAL_ID);
   const rival = ev.rival && rivalRows.length
-    ? { name: EVENT_RULES.rival.brand, segment: ev.rival.segment, units: Math.round(rivalRows.reduce((a, x) => a + x.units, 0)), demand: Math.round(rivalRows.reduce((a, x) => a + x.demandUnits, 0)) }
+    ? { name: EVENT_RULES.rival.brand, segment: ev.rival.segment, units: Math.round(rivalRows.reduce((a, x) => a + x.units, 0)), demand: Math.round(rivalRows.reduce((a, x) => a + x.demandUnits, 0)), byRegion: Object.fromEntries(regionIds.map((r) => [r, Math.round(rivalRows.filter((x) => x.region === r).reduce((a, x) => a + x.units, 0))])) as Partial<Record<RegionId, number>> }
     : undefined;
   return { round, state, reports, scores, market: { demand, unitsByFirmSegment, pricesByFirm, ...(rival ? { rival } : {}) }, decisions };
 }
@@ -983,26 +989,25 @@ function segmentShareGoals(d: FirmDecision): [SegmentId, number][] {
 }
 
 function targetsOf(d: FirmDecision): SegmentId[] {
+  if (d.strategy.targetCells?.length) return cellSegments(targetCellsOf(d, []));
   return d.strategy.targetSegments.length ? d.strategy.targetSegments : segIds;
 }
 
 export function targetAwareness(fs: FirmState, d: FirmDecision, round: number): number {
-  const targets = targetsOf(d);
   const regions = regionIds.filter((r) => fs.regions[r]);
   if (!regions.length) return 0;
+  // Ticked cells count even where the team doesn't sell yet (awareness 0 there). Otherwise target segments in the regions it sells in.
+  const cells: Cell[] = d.strategy.targetCells?.length ? targetCellsOf(d, regions) : targetsOf(d).flatMap((segment) => regions.map((region) => ({ segment, region })));
   let sum = 0;
-  let n = 0;
-  for (const s of targets)
-    for (const r of regions) {
-      let best = 0;
-      for (const ps of Object.values(fs.products)) {
-        if (ps.retired || ps.launchRound > round) continue;
-        best = Math.max(best, fs.awareness[ps.spec.id]?.[r]?.[s] ?? 0, fs.shelfAwareness?.[ps.spec.id]?.[r]?.[s] ?? 0);
-      }
-      sum += best;
-      n++;
+  for (const { segment: s, region: r } of cells) {
+    let best = 0;
+    for (const ps of Object.values(fs.products)) {
+      if (ps.retired || ps.launchRound > round) continue;
+      best = Math.max(best, fs.awareness[ps.spec.id]?.[r]?.[s] ?? 0, fs.shelfAwareness?.[ps.spec.id]?.[r]?.[s] ?? 0);
     }
-  return n ? sum / n : 0;
+    sum += best;
+  }
+  return cells.length ? sum / cells.length : 0;
 }
 
 export function firmSatisfaction(fs: FirmState, round: number): number {
@@ -1050,8 +1055,11 @@ function scoreRound(
   prevResult: RoundResult | null = null,
 ): Record<string, ScoreBreakdown> {
   const segShares: Record<string, Partial<Record<SegmentId, number>>> = {};
+  const cellShares: Record<string, Record<string, number>> = {};
   const segTotalSold: Record<string, number> = {};
   for (const x of rows) segTotalSold[x.segment] = (segTotalSold[x.segment] ?? 0) + x.units;
+  const cellTotalSold: Record<string, number> = {};
+  for (const x of rows) cellTotalSold[cellKey(x.segment, x.region)] = (cellTotalSold[cellKey(x.segment, x.region)] ?? 0) + x.units;
   const segSize: Record<string, number> = {};
   for (const s of segIds) segSize[s] = regionIds.reduce((a, r) => a + demand[s][r], 0);
 
@@ -1063,16 +1071,24 @@ function scoreRound(
     const targets = targetsOf(d);
     const myRows = rows.filter((x) => rowFirm.get(x) === f.id);
 
-    // Market: size-weighted share of units sold in target segments.
-    let wsum = 0;
-    let wshare = 0;
+    // Market: share of units sold in each target cell (one segment in one region), weighted by the cell's buyers.
+    // A cell the team didn't target doesn't count. The segment total includes the market-event entrant.
+    const cells = targetCellsOf(d, regionIds.filter((r) => fs.regions[r]));
     const segShare: Partial<Record<SegmentId, number>> = {};
     for (const s of targets) {
       const mine = myRows.filter((x) => x.segment === s).reduce((a, x) => a + x.units, 0);
-      const share = segTotalSold[s] > 0 ? mine / segTotalSold[s] : 0;
-      segShare[s] = share;
-      wshare += segSize[s] * share;
-      wsum += segSize[s];
+      segShare[s] = segTotalSold[s] > 0 ? mine / segTotalSold[s] : 0;
+    }
+    const cellShare: Record<string, number> = {};
+    let wsum = 0;
+    let wshare = 0;
+    for (const c of cells) {
+      const k = cellKey(c.segment, c.region);
+      const mine = myRows.filter((x) => x.segment === c.segment && x.region === c.region).reduce((a, x) => a + x.units, 0);
+      const tot = cellTotalSold[k] ?? 0;
+      cellShare[k] = tot > 0 ? mine / tot : 0;
+      wshare += demand[c.segment][c.region] * cellShare[k];
+      wsum += demand[c.segment][c.region];
     }
     const market = wsum ? wshare / wsum : 0;
 
@@ -1081,25 +1097,23 @@ function scoreRound(
     const fitAvg = live.length ? targets.reduce((a, s) => a + Math.max(...live.map((p) => fit(p.spec, s))), 0) / targets.length : 0;
     const customer = 0.4 * fitAvg + 0.3 * targetAwareness(fs, d, state.round) + 0.3 * firmSatisfaction(fs, state.round);
 
-    // Channel: coverage of target buyers in target regions (with the trade support actually given),
+    // Channel: coverage of buyers in the target cells (with the trade support actually given),
     // reduced only when partner margins run above what's normal for the target segments' channels.
-    const tRegions = d.strategy.targetRegions.length ? d.strategy.targetRegions : regionIds.filter((r) => fs.regions[r]);
     const liveIds = Object.values(fs.products).filter((p) => !p.retired && p.launchRound <= state.round).map((p) => p.spec.id);
     // Use the trade money actually paid (after any budget cut), the same amount that set stocking in the market.
     const fundedTrade = (pid: string, r: RegionId) => rep.promo?.find((x) => x.productId === pid && x.region === r)?.spend.trade ?? 0;
     let cov = 0;
     let covW = 0;
-    for (const s of targets)
-      for (const r of tRegions) {
-        const w = demand[s][r];
-        const best = liveIds.length
-          ? Math.max(...liveIds.map((pid) => availability(fs, r, s, fundedTrade(pid, r)).total))
-          : availability(fs, r, s, 0).total;
-        // Judge coverage against what is reachable for these buyers, so segments that shop more online
-        // (where a brand's own store reaches fewer of them) aren't marked down for it.
-        cov += w * Math.min(1, best / reachableCoverage(s, r));
-        covW += w;
-      }
+    for (const { segment: s, region: r } of cells) {
+      const w = demand[s][r];
+      const best = liveIds.length
+        ? Math.max(...liveIds.map((pid) => availability(fs, r, s, fundedTrade(pid, r)).total))
+        : availability(fs, r, s, 0).total;
+      // Judge coverage against what is reachable for these buyers, so segments that shop more online
+      // (where a brand's own store reaches fewer of them) aren't marked down for it.
+      cov += w * Math.min(1, best / reachableCoverage(s, r));
+      covW += w;
+    }
     const coverage = covW ? cov / covW : 0;
     const gross = rep.pnl.grossSales;
     const avgMargin = gross > 0 ? rep.pnl.partnerMargin / gross : 0;
@@ -1114,13 +1128,21 @@ function scoreRound(
     const blank = (v: number | null | undefined) => v === null || v === undefined || v === 0 || !Number.isFinite(v);
     // A blank goal scores zero. Share: one goal per target segment, each weighted equally, averaged into one share goal.
     // Older decisions with one overall share goal (and no per-segment goals) still score against the combined share.
-    const legacyShare = !blank(g.share) && segmentShareGoals(d).length === 0;
-    const shareCloseness = legacyShare
-      ? close(g.share as number, market * 100)
-      : targets.reduce((a, s) => {
-          const v = d.goals.segmentShare?.[s];
-          return a + (blank(v) ? 0 : close(v as number, (segShare[s] ?? 0) * 100));
-        }, 0) / Math.max(1, targets.length);
+    // Teams that ticked target cells set one share goal per cell, each weighted equally.
+    const byCell = !!d.strategy.targetCells?.length;
+    const legacyShare = !byCell && !blank(g.share) && segmentShareGoals(d).length === 0;
+    const shareCloseness = byCell
+      ? cells.reduce((a, c) => {
+          const k = cellKey(c.segment, c.region);
+          const v = g.cellShare?.[k];
+          return a + (blank(v) ? 0 : close(v as number, (cellShare[k] ?? 0) * 100));
+        }, 0) / Math.max(1, cells.length)
+      : legacyShare
+        ? close(g.share as number, market * 100)
+        : targets.reduce((a, s) => {
+            const v = d.goals.segmentShare?.[s];
+            return a + (blank(v) ? 0 : close(v as number, (segShare[s] ?? 0) * 100));
+          }, 0) / Math.max(1, targets.length);
     const others: [number | null, number][] = [
       [g.revenue, pnl.revenue],
       [g.margin, pnl.revenue > 0 ? (pnl.operatingProfit / pnl.revenue) * 100 : 0],
@@ -1133,6 +1155,7 @@ function scoreRound(
 
     raw[f.id] = { market, customer, financial: pnl.scoredProfit ?? pnl.operatingProfit, channel, goals };
     segShares[f.id] = segShare;
+    cellShares[f.id] = cellShare;
   }
 
   // Return on promotion feeds the financial measure: gross margin per promotion dollar over this round and last,
@@ -1179,6 +1202,7 @@ function scoreRound(
     out[id] = {
       raw: raw[id],
       segShare: segShares[id],
+      cellShare: cellShares[id],
       points: Object.fromEntries(Object.entries(points[id]).map(([k, v]) => [k, round1(v)])) as Record<ScoreKey, number>,
       total: round1(total),
       rank: 0,

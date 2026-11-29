@@ -23,10 +23,10 @@ export const QUIZ: { q: string; choices: string[]; answer: number; why: string }
     why: "Missing inputs carry forward from the last round.",
   },
   {
-    q: "Which segments count toward your Market score?",
-    choices: ["All five segments", "Only the target segments you declare", "Only the largest segment"],
+    q: "Where does your share count toward your Market score?",
+    choices: ["Every segment in every region", "Only the segment-and-region boxes you tick as targets", "Only the largest segment"],
     answer: 1,
-    why: "Market share counts only in the target segments you choose on step 1, weighted by their size.",
+    why: "Market share counts only in the target boxes you tick on step 1 (a segment in a region), with bigger boxes counting more. A low share where you didn't tick costs nothing.",
   },
   {
     q: "You accept engineering's quote for a new product this round. When can it go on sale?",
