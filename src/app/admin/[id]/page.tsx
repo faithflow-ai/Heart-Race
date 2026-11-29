@@ -390,15 +390,23 @@ function ShowcasePanel({ id, sc }: { id: string; sc: NonNullable<Overview["showc
       const r = await api(`/api/games/${id}/showcase/reset`, { body: {} });
       for (const gid of r.ids as string[]) {
         let done = false;
+        let fails = 0;
         while (!done) {
-          const st = await api(`/api/games/${gid}/showcase`, { body: {} });
-          setBusy(`${gid === r.ids[0] ? "Finished class" : "Class in progress"}: ${st.built} of ${st.total} rounds played…`);
-          done = st.done;
+          try {
+            const st = await api(`/api/games/${gid}/showcase`, { body: {} });
+            setBusy(`${gid === r.ids[0] ? "Finished class" : "Class in progress"}: ${st.built} of ${st.total} rounds played…`);
+            done = st.done;
+            fails = 0;
+          } catch (e) {
+            // A round can time out on the free hosting tier; try it again a few times before giving up.
+            if (++fails >= 3) throw e;
+            setBusy("A round took too long. Trying again…");
+          }
         }
       }
       window.location.reload();
     } catch (e) {
-      setBusy(`${(e as Error).message} Click Continue building on each showcase class to finish.`);
+      setBusy(`${(e as Error).message} Open each showcase class and click Continue building to finish.`);
     }
   }
   const site = typeof window !== "undefined" ? window.location.origin : "";
@@ -416,7 +424,7 @@ function ShowcasePanel({ id, sc }: { id: string; sc: NonNullable<Overview["showc
           <span className="muted">Replays both showcase classes after the simulation's rules change. Same teams, same guest login.</span>
         </p>
       )}
-      <p className="small">Give colleagues these details. The guest login sees only this class, and can&apos;t change anything.</p>
+      <p className="small">Give colleagues these details. Both showcase classes (the finished class and the class in progress) share this one guest login, so its email is the same on both. It sees only those two classes and can&apos;t change anything.</p>
       <table style={{ maxWidth: 640 }}>
         <tbody>
           <tr><td>Website</td><td><code>{site}</code></td></tr>
