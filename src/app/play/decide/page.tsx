@@ -1,6 +1,7 @@
 "use client";
 import { CELL_KEYS, cellKey, cellLabel, cellRegions, cellSegments, parseCell } from "@/sim/cells";
 import { Fragment, Suspense, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api, fmtShort, money, num } from "@/components/client";
 import { STEPS, activeRegions, capitalWarnings, checklistItems, excessStock, proFormaInputOf, sellable, stepMark, stepNote, stepStatus } from "@/components/checklist";
@@ -160,13 +161,13 @@ function Decide() {
       <aside className="steplist" aria-label="Decision steps">
         <div className="steplist-head">{ROUNDS.names[Math.min(round, ROUNDS.final)]} decisions</div>
         {steps.map((x, i) => (
-          <a key={x.id} href={`/play/decide?tab=${x.id}`} className={`step ${x.id === current.id ? "cur" : ""} ${x.state}`} aria-current={x.id === current.id ? "step" : undefined}>
+          <Link key={x.id} href={`/play/decide?tab=${x.id}`} className={`step ${x.id === current.id ? "cur" : ""} ${x.state}`} aria-current={x.id === current.id ? "step" : undefined}>
             <span className={`dot ${x.state}`}>{stepMark(x) || (x.locked ? "" : i + 1)}</span>
             <span className="step-label">
               {i + 1}. {x.label}
               {x.state !== "done" && <small>{stepNote(x)}</small>}
             </span>
-          </a>
+          </Link>
         ))}
       </aside>
       <section className="decide-main">
@@ -221,8 +222,8 @@ function Decide() {
         <SaveState />
         {edit && <span className="muted">Last edited by {edit.name}, {fmtShort(edit.at, t.game.timezone)}</span>}
         <span className="spacer" />
-        {prev && <a className="btn ghost" href={`/play/decide?tab=${prev.id}`}>← {prev.label}</a>}
-        {next ? <a className="btn primary" href={`/play/decide?tab=${next.id}`}>Next: {next.label} →</a> : <a className="btn primary" href="/play">Back to Home</a>}
+        {prev && <Link className="btn ghost" href={`/play/decide?tab=${prev.id}`}>← {prev.label}</Link>}
+        {next ? <Link className="btn primary" href={`/play/decide?tab=${next.id}`}>Next: {next.label} →</Link> : <Link className="btn primary" href="/play">Back to Home</Link>}
       </div>
     </div>
   );
@@ -1015,7 +1016,7 @@ function Checklist() {
             <li key={i}>
               <span>⚠</span>
               <span style={{ flex: 1 }}>{x.text}</span>
-              {x.tab === "review" ? <a href="#reflection">Write it below</a> : <a href={`/play/decide?tab=${x.tab}`}>Fix</a>}
+              {x.tab === "review" ? <a href="#reflection">Write it below</a> : <Link href={`/play/decide?tab=${x.tab}`}>Fix</Link>}
             </li>
           ))}
         </ul>
