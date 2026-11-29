@@ -1,5 +1,5 @@
 /**
- * Season score for grading: the grade-weighted average of round scores, plus a small most-improved bonus.
+ * Season score for grading: the grade-weighted average of round scores, plus a small Strategic Improvement Bonus.
  * Improvement = average score in the last three rounds (R5, R6, Final) minus the average in R1 to R3.
  * Every team that improved earns IMPROVEMENT_BONUS.rate points per point of improvement, up to IMPROVEMENT_BONUS.cap.
  */

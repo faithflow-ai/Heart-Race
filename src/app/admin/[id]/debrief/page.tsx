@@ -51,7 +51,8 @@ export default function Debrief({ params }: { params: Promise<{ id: string }> })
     );
 
   const firm = (fid: string) => d.firms.find((f) => f.id === fid);
-  const keep = (fid: string) => showAi || !firm(fid)?.isAi;
+  // Firms not in the class (the market-event entrant) count as AI rivals: hidden when AI rivals are hidden.
+  const keep = (fid: string) => showAi || firm(fid)?.isAi === false;
   const s = slides[Math.min(slide, slides.length - 1)];
   const ctx: Ctx = { d, r: d.round, firm, keep };
 
@@ -126,9 +127,10 @@ function buildSlides(d: Data): Slide[] {
   return out;
 }
 
-function Name({ c, id }: { c: Ctx; id: string }) {
+function Name({ c, id, name }: { c: Ctx; id: string; name?: string }) {
   const f = c.firm(id);
-  if (!f) return <>–</>;
+  // The market-event entrant isn't one of the class's firms: show its name with an Event tag, like the Market tab.
+  if (!f) return name ? <span className="row" style={{ gap: 8, display: "inline-flex", flexWrap: "nowrap", whiteSpace: "nowrap" }}><TeamBadge name={name} color="#334155" size={26} /> {name}<span className="badge">Event</span></span> : <>–</>;
   return <span className="row" style={{ gap: 8, display: "inline-flex", flexWrap: "nowrap", whiteSpace: "nowrap" }}><TeamBadge name={f.name} color={teamColor(f.color, f.slot, f.isAi)} size={26} /> {f.name}{f.isAi && <span className="badge">AI</span>}</span>;
 }
 
@@ -185,8 +187,8 @@ function Segments(c: Ctx) {
             <tr key={s.id}>
               <td><b>{s.name}</b></td>
               <td className="num">{n0(s.buyers)}</td>
-              <td>{leaders.length ? leaders.map((l) => <div key={l.id}><Name c={c} id={l.id} /> <b>{pct(l.share)}</b></div>) : <span className="muted">No sales</span>}</td>
-              <td>{s.biggestGap && c.keep(s.biggestGap.id) ? <><Name c={c} id={s.biggestGap.id} /><div className="small muted">could have won {pct(s.biggestGap.potential)}, won {pct(s.biggestGap.actual)}</div></> : <span className="muted">–</span>}</td>
+              <td>{leaders.length ? leaders.map((l) => <div key={l.id}><Name c={c} id={l.id} name={l.name} /> <b>{pct(l.share)}</b></div>) : <span className="muted">No sales</span>}</td>
+              <td>{s.biggestGap && c.keep(s.biggestGap.id) ? <><Name c={c} id={s.biggestGap.id} name={s.biggestGap.name} /><div className="small muted">could have won {pct(s.biggestGap.potential)}, won {pct(s.biggestGap.actual)}</div></> : <span className="muted">–</span>}</td>
             </tr>
           );
         })}
