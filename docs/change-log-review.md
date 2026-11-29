@@ -321,3 +321,13 @@ Source: /mnt/project-files/Reference/ChatGPT_Review_Fixes_and_Enhancements_Nov28
 - [P3] (Victor, Nov 29; PR 28 live check) Showcase classes show "Showcase: Round 2 open" instead of "Paused", and hide the "Resume automatic deadlines" button so a click can't start a deadline clock on the showcase. **Built in PR 30.**
 - [P3] (Victor, Nov 29; PR 30 check) Debrief "Who won each segment": Orvane's badge shows "O(" instead of "OR". Also the note explains "Could have won" but the column is titled "Most left on the table"; make them match. **Built in PR 31 (Nov 29):** the badge is built from the base name, so it reads "OR"; the column stays "Most left on the table", each row now says how much was left on the table, and the note explains that term.
 - [P3] (Victor, Nov 29; PR 31 check) Debrief "Who won each segment": when no firm left 3 or more points on the table in a segment, the column showed only "–", so a round like Final looked broken. Checked: the data is there; the gaps were just under 3 points. The cell now says "No firm left 3+ points", and the note says only gaps of 3 points or more are shown. **Built in PR 32 (Nov 29).**
+
+## Nov 29: Pre-freeze checks (V4, P6, V3, V6, P1). Report: /mnt/project-files/Heart Race/PreFreeze_Check_Report_Nov29.md
+
+- [P1] (Victor, Nov 29; P1) Guest try-it edits stay put when moving between Decisions steps and tabs (in-page navigation instead of reloads). **Built in PR 33.**
+- [P1] [QUEUED] (V4 finding M1) After exiting a region, its carried-forward ad dollars are still charged every round although the region is no longer shown. Fix: charge and apply promotion only in regions the team sells in; exit clears that region's plan. Waiting for Victor's go.
+- [P2] [QUEUED] (V4 finding M2) Stock left unsold at the end of the Final round never hits profit. Fix: end-of-game clearance at the usual rate (half the cost charged to profit, shown as its own line). Waiting for Victor's go.
+- [P1] [QUEUED] (P6 finding H1) Instructor notes in Learn and Start here (and AI difficulty settings) are sent to students' browsers, hidden only on screen. Fix: strip them on the server for students. Waiting for Victor's go.
+- [P2] [QUEUED] (V6 finding C1) Creative grades take effect at different times if teams are graded on either side of a deadline; reruns pick up later grades. Fix: a milestone's grades apply to all teams together once all submissions are graded, plus a missing-grades notice. Waiting for Victor's go.
+- [OPEN] (V6 finding C2) A missing creative submission is neutral but weak work counts against the team. Options: count missing as 1 (recommended) or leave as is. Victor decides.
+- [DONE] V3 demand checks: no change needed. V6 claims: no end-game loophole; the penalty is mild, so leave it for 1.0.
