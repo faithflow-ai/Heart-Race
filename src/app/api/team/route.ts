@@ -1,6 +1,6 @@
 import { isGuest, requireUser } from "@/lib/auth";
 import { one, q } from "@/lib/db";
-import { budgetEstimate, firmMeta, getDecision, getFirms, latestResult, processedRounds, settingsOf } from "@/lib/game";
+import { budgetEstimate, firmMeta, getDecision, getFirms, getResult, latestResult, processedRounds, settingsOf } from "@/lib/game";
 import { eventSchedule, eventUnitCost, eventsForRound, newsFor } from "@/sim/events";
 import { unitCostAt } from "@/sim/product";
 import { studentContext } from "@/lib/access";
@@ -14,7 +14,10 @@ export const GET = handle(async () => {
   const { game, firm, viewAs } = await studentContext(user);
   const round = Math.min(game.current_round, 7);
   const { data, updated_at } = await getDecision(firm.id, round);
-  const latest = await latestResult(game);
+  // Once the game is over the screens show the Final round's decisions, so money and products are
+  // shown as they stood when those decisions were made (after the round before), not after the Final round.
+  const over = game.current_round > round;
+  const latest = over ? (round > 0 ? await getResult(game.id, round - 1) : null) : await latestResult(game);
   const fs = latest?.state.firms[firm.id] ?? null;
   const members = await q<{ name: string; email: string }>("select u.name, u.email from members m join users u on u.id = m.user_id where m.firm_id = $1 order by u.name", [firm.id]);
   const firms = await getFirms(game.id);
@@ -49,7 +52,7 @@ export const GET = handle(async () => {
     rivals: firms.filter((f) => f.id !== firm.id).map((f) => ({ id: f.id, name: f.name })),
     decision: data,
     updatedAt: updated_at,
-    budget: budgetEstimate(game, latest, firm.id, data),
+    budget: budgetEstimate(over ? { ...game, current_round: round } : game, latest, firm.id, data),
     // Accepted products (components locked) and what they cost now.
     committed: fs
       ? Object.values(fs.products).map((p) => {
