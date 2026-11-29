@@ -188,12 +188,12 @@ function Segments(c: Ctx) {
               <td><b>{s.name}</b></td>
               <td className="num">{n0(s.buyers)}</td>
               <td>{leaders.length ? leaders.map((l) => <div key={l.id}><Name c={c} id={l.id} name={l.name} /> <b>{pct(l.share)}</b></div>) : <span className="muted">No sales</span>}</td>
-              <td>{s.biggestGap && c.keep(s.biggestGap.id) ? <><Name c={c} id={s.biggestGap.id} name={s.biggestGap.name} /><div className="small muted">could have won {pct(s.biggestGap.potential)}, won {pct(s.biggestGap.actual)}</div></> : <span className="muted">–</span>}</td>
+              <td>{s.biggestGap && c.keep(s.biggestGap.id) ? <><Name c={c} id={s.biggestGap.id} name={s.biggestGap.name} /><div className="small muted">left {Math.max(0, Math.round(s.biggestGap.potential * 100) - Math.round(s.biggestGap.actual * 100))}% on the table: could have won {pct(s.biggestGap.potential)}, won {pct(s.biggestGap.actual)}</div></> : <span className="muted">–</span>}</td>
             </tr>
           );
         })}
       </tbody>
-      <tfoot><tr><td colSpan={4} className="small muted">&quot;Could have won&quot; is the share buyers wanted to buy from that firm. The difference was lost to stockouts, missing stores or rivals.</td></tr></tfoot>
+      <tfoot><tr><td colSpan={4} className="small muted">&quot;Most left on the table&quot; is the firm with the biggest gap between the share buyers wanted to buy from it (could have won) and the share it actually won. The gap was lost to stockouts, missing stores or rivals.</td></tr></tfoot>
     </table>
   );
 }
