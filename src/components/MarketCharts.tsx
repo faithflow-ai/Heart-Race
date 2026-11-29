@@ -130,8 +130,8 @@ export function RegionDonuts({ view, segment, me }: { view: MarketView; segment:
     <div className="region-donuts">
       {REGION_OPTS.map((r) => (
         <div key={r.id} className={r.id === "all" ? "rd all" : "rd"}>
-          <Donut cell={view.cells[`${segment}_${r.id}`]} colors={colors} me={me} size={r.id === "all" ? 200 : 150} title={r.id === "all" ? "All regions" : r.name} />
-          <ShareTable cell={view.cells[`${segment}_${r.id}`]} firms={view.firms} colors={colors} me={me} limit={4} />
+          <Donut cell={view.cells[`${segment}_${r.id}`]} colors={colors} me={me} size={r.id === "all" ? 240 : 140} title={r.id === "all" ? "All regions" : r.name} />
+          <ShareTable cell={view.cells[`${segment}_${r.id}`]} firms={view.firms} colors={colors} me={me} limit={r.id === "all" ? 8 : 3} />
         </div>
       ))}
     </div>

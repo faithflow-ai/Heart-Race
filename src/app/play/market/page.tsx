@@ -59,10 +59,8 @@ function Market() {
         <>
           <RankGrid view={data} me={data.me} targets={data.targets} />
           <ShareExplorer key={round} view={data} me={data.me} startSegment={firstTarget} />
-          <div className="grid2">
-            <Standings view={data} me={data.me} />
-            <Financials view={data} me={data.me} />
-          </div>
+          <Standings view={data} me={data.me} />
+          <Financials view={data} me={data.me} />
         </>
       )}
     </>
