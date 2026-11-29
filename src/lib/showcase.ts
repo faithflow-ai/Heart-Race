@@ -14,7 +14,7 @@ import { DEMO_EMAIL_DOMAIN, HttpError, type User } from "./auth";
 import { newId, q } from "./db";
 import { CHARTER, STUDENTS, demoPassword, sampleLog, type DemoInfo } from "./demo";
 import { savePeerSettings } from "./peer";
-import { buyStudy, carryForward, createGame, getFirms, getGame, getResult, processCurrentRound, settingsOf, type GameRow } from "./game";
+import { buyStudy, carryForward, createGame, getFirms, getGame, getResult, processCurrentRound, settingsOf, type FirmRow, type GameRow } from "./game";
 
 export interface ShowcaseInfo {
   guestUserId: string;
@@ -268,7 +268,7 @@ export async function showcaseProgress(instructorId: string, gameId: string) {
  * out. The page calls it again until done, so a slow round or a closed tab never leaves a class half-built:
  * opening either class later picks up where it stopped.
  */
-export async function finishShowcase(instructor: User, gameId: string, budgetMs = 40_000) {
+export async function finishShowcase(instructor: User, gameId: string, budgetMs = 25_000) {
   const t0 = Date.now();
   for (const id of await pairIds(instructor.id, gameId)) {
     let st = await showcaseProgress(instructor.id, id).then((p) => p.classes.find((c) => c.id === id)!);
@@ -307,8 +307,10 @@ export async function showcaseStep(instructor: User, gameId: string): Promise<{ 
   if (!sc) throw new HttpError(400, "This isn't a showcase class.");
   const total = sc.stopAfter ?? ROUNDS.final + 1;
   const round = g0.current_round;
-  if (round >= total) return { built: total, done: true, total };
   const firms = (await getFirms(g0.id)).filter((f) => !f.is_ai);
+  // A round was processed but the steps after it didn't finish (the server stopped the call): finish them now.
+  if (round > sc.built) return await afterRound(g0, sc, round - 1, firms, total);
+  if (round >= total) return { built: total, done: true, total };
   const members = await q<{ firm_id: string; id: string; email: string; name: string }>("select m.firm_id, u.id, u.email, u.name from members m join users u on u.id = m.user_id where m.game_id = $1 order by u.name", [g0.id]);
   const allFirms = await getFirms(g0.id);
   const metas: FirmMeta[] = allFirms.map((f) => {
@@ -370,6 +372,12 @@ export async function showcaseStep(instructor: User, gameId: string): Promise<{ 
     }
   }
   await processCurrentRound((await getGame(g0.id))!);
+  return await afterRound(g0, sc, round, firms, total);
+}
+
+/** After a showcase round is processed: grade creative work, open Round 2 in the class in progress, add sample
+ *  peer evaluations after the Final, and record progress. Safe to run twice. */
+async function afterRound(g0: GameRow, sc: ShowcaseInfo, round: number, firms: FirmRow[], total: number) {
   // The instructor grades creative work right after its deadline.
   const m = CREATIVE.milestones.find((x) => x.round === round);
   if (m)
@@ -430,6 +438,7 @@ async function seedPeerReviews(gameId: string, firmIds: string[]) {
     { id: "final", opens: now - 4 * day, closes: now - 1 * day },
   ];
   for (const [w, win] of windows.entries()) {
+    const rows: unknown[][] = [];
     for (const [t, fid] of firmIds.entries()) {
       const team = members.filter((m) => m.firm_id === fid);
       for (const [i, rater] of team.entries()) {
@@ -456,14 +465,18 @@ async function seedPeerReviews(gameId: string, firmIds: string[]) {
             improve = "Keep it up; still a little late on messages.";
           }
           const note = self && t === 1 && i === 0 && win.id === "mid" ? "Our third teammate missed two meetings. We followed the charter: reminded them, then talked as a team." : "";
-          await q(
-            `insert into peer_reviews (game_id, window_id, firm_id, rater_id, ratee_id, scores, well, improve, private_note, submitted_at)
-             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict (game_id, window_id, rater_id, ratee_id) do nothing`,
-            [gameId, win.id, fid, rater.id, ratee.id, JSON.stringify(scores), well, improve, note, new Date(win.opens + (i + 1) * day).toISOString()],
-          );
+          rows.push([gameId, win.id, fid, rater.id, ratee.id, JSON.stringify(scores), well, improve, note, new Date(win.opens + (i + 1) * day).toISOString()]);
         }
       }
     }
+    // One insert per window (one query per review was slow enough on the live database to stop the Final round's build).
+    if (rows.length)
+      await q(
+        `insert into peer_reviews (game_id, window_id, firm_id, rater_id, ratee_id, scores, well, improve, private_note, submitted_at)
+         values ${rows.map((_, r) => `(${Array.from({ length: 10 }, (_, c) => `$${r * 10 + c + 1}`).join(",")})`).join(",")}
+         on conflict (game_id, window_id, rater_id, ratee_id) do nothing`,
+        rows.flat(),
+      );
     const g = (await getGame(gameId))!;
     await savePeerSettings(g, win.id, { opensAt: new Date(win.opens).toISOString(), closesAt: new Date(win.closes).toISOString(), released: true });
   }

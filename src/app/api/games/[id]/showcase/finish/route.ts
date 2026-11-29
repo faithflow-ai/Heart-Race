@@ -4,7 +4,7 @@ import { finishShowcase, showcaseProgress } from "@/lib/showcase";
 
 export const maxDuration = 60;
 
-/** Keep building both showcase classes on the server (about 40 seconds per call). Returns progress. */
+/** Keep building both showcase classes on the server (starts no new round after about 25 seconds). Returns progress. */
 export const POST = handle(async (_req: Request, ctx: { params: Promise<{ id: string }> }) => {
   const u = await requireInstructor();
   return await finishShowcase(u, (await ctx.params).id);
