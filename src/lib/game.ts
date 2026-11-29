@@ -92,6 +92,17 @@ export async function setTeamCount(gameId: string, n: number) {
   for (const f of ai.slice(wantAi)) await q("delete from firms where id = $1", [f.id]);
 }
 
+export interface ClassRow { id: string; name: string; code: string; status: string; current_round: number; deadline: string | null; timezone: string }
+
+/** The classes an instructor (or a showcase guest) can open: theirs, plus showcase classes shared with a guest login. */
+export async function listClasses(userId: string): Promise<ClassRow[]> {
+  const rows = await q<Omit<ClassRow, "deadline"> & { deadline: string | Date | null }>(
+    "select id, name, code, status, current_round, deadline, timezone from games where instructor_id = $1 or settings->'showcase'->>'guestUserId' = $1 order by created_at desc",
+    [userId],
+  );
+  return rows.map((r) => ({ ...r, deadline: r.deadline ? new Date(r.deadline).toISOString() : null }));
+}
+
 export async function getGame(id: string) {
   return one<GameRow>("select * from games where id = $1", [id]);
 }
