@@ -17,9 +17,9 @@ export interface DebriefRound {
   leaderboard: { id: string; rank: number; total: number; prevRank: number | null; prevTotal: number | null; points: Record<string, number>; revenue: number; profit: number; color?: string }[];
   segments: {
     id: SegmentId; name: string; buyers: number; unitsSold: number;
-    leaders: { id: string; share: number }[];
+    leaders: { id: string; name: string; share: number }[];
     /** The firm with the biggest gap between the share it could have won and the share it did win. */
-    biggestGap: { id: string; actual: number; potential: number } | null;
+    biggestGap: { id: string; name: string; actual: number; potential: number } | null;
   }[];
   pushPull: { id: string; ads: number; trade: number; tradeShare: number | null; channel: number; customer: number; awareness: number | null }[];
   supply: { id: string; forecast: number; produced: number; demand: number; sold: number; lost: number; leftover: number; accuracy: number | null }[];
@@ -93,10 +93,10 @@ export function debriefRound(res: RoundResult, prev: RoundResult | null, firms: 
   // Segments: who won, and who left the most on the table.
   const panels = segmentPanels(res, live.map((f) => ({ id: f.id, name: f.name, is_ai: f.is_ai })), "");
   const segments = panels.map((p) => {
-    const leaders = [...p.firms].sort((a, b) => b.actual - a.actual).filter((x) => x.actual > 0).slice(0, 3).map((x) => ({ id: x.id, share: x.actual }));
-    const gaps = p.firms.map((x) => ({ id: x.id, actual: x.actual, potential: x.potential, gap: x.potential - x.actual })).sort((a, b) => b.gap - a.gap);
+    const leaders = [...p.firms].sort((a, b) => b.actual - a.actual).filter((x) => x.actual > 0).slice(0, 3).map((x) => ({ id: x.id, name: x.name, share: x.actual }));
+    const gaps = p.firms.map((x) => ({ id: x.id, name: x.name, actual: x.actual, potential: x.potential, gap: x.potential - x.actual })).sort((a, b) => b.gap - a.gap);
     const g = gaps[0] && gaps[0].gap >= 0.03 ? gaps[0] : null;
-    return { id: p.id, name: p.name, buyers: p.buyers, unitsSold: p.unitsSold, leaders, biggestGap: g ? { id: g.id, actual: g.actual, potential: g.potential } : null };
+    return { id: p.id, name: p.name, buyers: p.buyers, unitsSold: p.unitsSold, leaders, biggestGap: g ? { id: g.id, name: g.name, actual: g.actual, potential: g.potential } : null };
   });
 
   // Push (trade promotion to partners) vs. pull (ads to buyers).

@@ -102,7 +102,7 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
       {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
 
       <div className="grid4" style={{ margin: "16px 0" }}>
-        <div className="stat"><div className="k">Status</div><div className="v" style={{ fontSize: 18 }}>{over ? "Finished" : g.status === "setup" ? (g.current_round > 0 ? "Paused" : "Not started") : "Running"}</div>{g.status === "setup" && g.start_at && <div className="s">Starts {fmtTime(g.start_at, g.timezone)}</div>}</div>
+        <div className="stat"><div className="k">Status</div><div className="v" style={{ fontSize: 18 }}>{over ? "Finished" : o.showcase ? `Showcase: ${ROUNDS.names[g.current_round]} open` : g.status === "setup" ? (g.current_round > 0 ? "Paused" : "Not started") : "Running"}</div>{g.status === "setup" && g.start_at && <div className="s">Starts {fmtTime(g.start_at, g.timezone)}</div>}</div>
         <div className="stat"><div className="k">Open round</div><div className="v" style={{ fontSize: 18 }}>{ROUNDS.names[g.current_round] ?? "–"}</div></div>
         <div className="stat"><div className="k">Deadline</div><div className="v" style={{ fontSize: 15 }}>{fmtTime(g.deadline, g.timezone)}</div><div className="s">{countdown(g.deadline)}</div></div>
         <div className="stat"><div className="k">Students joined</div><div className="v">{students.reduce((a, f) => a + f.members.length, 0)}</div></div>
@@ -122,7 +122,7 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
 
       {!o.guest && <div className="panel">
         <div className="row">
-          {g.status === "setup" && !over && <button className="primary" disabled={busy} onClick={() => window.confirm(`${teamIssues.length ? `Some teams need a look:\n${teamIssues.map((x) => `• ${x}`).join("\n")}\n\n` : ""}Start the deadline clock now? Rounds will then close and score automatically at each weekly deadline.`) && patch({ start: true }, "Deadline clock started. Rounds will close and score automatically at each deadline.")}>{g.current_round > 0 ? "Resume automatic deadlines" : "Start now (turns on the deadline clock)"}</button>}
+          {g.status === "setup" && !over && !o.showcase && <button className="primary" disabled={busy} onClick={() => window.confirm(`${teamIssues.length ? `Some teams need a look:\n${teamIssues.map((x) => `• ${x}`).join("\n")}\n\n` : ""}Start the deadline clock now? Rounds will then close and score automatically at each weekly deadline.`) && patch({ start: true }, "Deadline clock started. Rounds will close and score automatically at each deadline.")}>{g.current_round > 0 ? "Resume automatic deadlines" : "Start now (turns on the deadline clock)"}</button>}
           {g.status === "active" && <button disabled={busy} onClick={() => patch({ pause: true }, "Automatic processing paused.")}>Pause automatic processing</button>}
           {!over && (
             <button disabled={busy} onClick={() => window.confirm(`Close and score ${ROUNDS.names[g.current_round]} now?\n\nTeams can no longer edit ${ROUNDS.names[g.current_round]}, results post right away and ${ROUNDS.names[g.current_round + 1] ?? "the end of the game"} opens. This can't be undone (you can only re-run it with the same decisions).`) && act(() => api(`/api/games/${id}/run`, { body: {} }), "Round closed and scored.")}>

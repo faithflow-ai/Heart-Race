@@ -33,7 +33,7 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ id: stri
   }
 
   if (type === "final") {
-    // Season score = grade-weighted average of round scores + the most-improved bonus (see src/sim/grading.ts).
+    // Season score = grade-weighted average of round scores + the Strategic Improvement Bonus (see src/sim/grading.ts).
     const season = Object.fromEntries(
       firms.map((f) => [f.id, seasonScore(Object.fromEntries(results.filter(Boolean).filter((r) => r!.scores[f.id]).map((r) => [r!.round, r!.scores[f.id].total])))]),
     );
