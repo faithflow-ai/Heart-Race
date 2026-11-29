@@ -97,7 +97,7 @@ export default function CreativeGrading({ params }: { params: Promise<{ id: stri
         <a href={`/admin/${id}`}>← Class screen</a>
       </div>
       <p className="muted">
-        Open each team&apos;s links, score the five criteria from 1 to 5 and add feedback. Teams see the grade right away. The average affects the sim from the next round processed: 3 is neutral, and each point above or below 3 moves ad effectiveness in each product&apos;s campaign segment by {Math.round(CREATIVE.boostPerPoint * 100)}%. You can change a grade later; it affects only rounds processed after the change. The Final round landing page has no later round, so its grade has no sim effect: treat it as part of the final board presentation.
+        Open each team&apos;s links, score the five criteria from 1 to 5 and add feedback. Teams see the grade right away. The average affects the sim from the next round processed: 3 is neutral, and each point above or below 3 moves ad effectiveness in each product&apos;s campaign segment by {Math.round(CREATIVE.boostPerPoint * 100)}%. A milestone's grades take effect for all teams together, starting with the first round processed after every team that turned work in has a grade, so grade them all before that round's deadline. A team that turned nothing in counts as 1 out of 5. You can change a grade later; it affects only rounds processed after the change (a rerun keeps the grades the round first used). The Final round landing page has no later round, so its grade has no sim effect: treat it as part of the final board presentation.
       </p>
       <div className="row" style={{ marginBottom: 12 }}>
         {CREATIVE.milestones.map((x) => {

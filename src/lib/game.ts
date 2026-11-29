@@ -1,4 +1,4 @@
-import { AI, DEFAULT_SETTINGS, MARKETING_BUDGET, ROUNDS, STUDIES, studyFromRound, TEAM_NAMES, UNLOCKS, type AiStyle, type GameSettings, type StudyId } from "@/sim/config";
+import { AI, DEFAULT_SETTINGS, MARKETING_BUDGET, ROUNDS, STUDIES, studyFromRound, TEAM_NAMES, UNLOCKS, type AiStyle, type GameSettings, type RegionId, type StudyId } from "@/sim/config";
 import { processRound, spendingLimit } from "@/sim/engine";
 import { cellPromo, emptyDecision, normalizeDecision, syncPromotion } from "@/sim/product";
 import { proForma } from "@/sim/proforma";
@@ -290,7 +290,9 @@ export function budgetEstimate(g: GameRow, latest: RoundResult | null, firmId: s
   }
   const research = d.research.reduce((a, st) => a + (round === 0 || !("practiceOnly" in STUDIES[st]) ? STUDIES[st].cost : 0), 0);
   let promotion = 0;
-  for (const pid of Object.keys(d.plan)) for (const r of Object.values(d.plan[pid] ?? {})) promotion += cellPromo(r);
+  // Count only regions the team sells in this round (the engine drops ads planned anywhere else).
+  const sells = (r: string) => (fs?.regions[r as RegionId] ? !d.regions[r as RegionId]?.exit : !!d.regions[r as RegionId]?.enter);
+  for (const pid of Object.keys(d.plan)) for (const [r, c] of Object.entries(d.plan[pid] ?? {})) if (round === 0 || sells(r)) promotion += cellPromo(c);
   if (round === 0) promotion = 0;
   const available = carried + release + earned;
   const futureReleases = Object.entries(MARKETING_BUDGET.releases).filter(([r]) => Number(r) > round).reduce((a, [, v]) => a + v, 0);
@@ -350,7 +352,11 @@ async function runAndStore(g: GameRow, round: number, isRerun: boolean) {
       metas.find((m) => m.id === f.id)!.name = f.name;
     }
   }
-  const result = runRound({ round, seed: g.seed, firms: metas, prevResult, studentDecisions, carriedForward: carried, settings: settingsOf(g), creativeBoost: await creativeBoosts(g.id, round) });
+  // A rerun uses the creative effects the round first ran with, so a grade entered later can't change a finished round.
+  const earlier = isRerun ? await getResult(g.id, round) : null;
+  const creativeBoost = earlier?.creativeBoost ?? (await creativeBoosts(g.id, round));
+  const result = runRound({ round, seed: g.seed, firms: metas, prevResult, studentDecisions, carriedForward: carried, settings: settingsOf(g), creativeBoost });
+  result.creativeBoost = creativeBoost;
   const json = JSON.stringify(result);
   if (isRerun) await q("update results set data = $1, processed_at = now(), run_count = run_count + 1 where game_id = $2 and round = $3", [json, g.id, round]);
   else await q("insert into results (game_id, round, data) values ($1,$2,$3) on conflict (game_id, round) do update set data = excluded.data, processed_at = now()", [g.id, round, json]);

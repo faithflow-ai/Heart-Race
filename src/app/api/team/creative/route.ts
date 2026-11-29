@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { studentContext } from "@/lib/access";
-import { average, boostFromAverage, isOpen, saveSubmission, submissionsForFirm } from "@/lib/creative";
+import { average, boostFromAverage, isOpen, saveSubmission, submissionsForFirm, turnedIn } from "@/lib/creative";
 import { handle } from "@/lib/http";
 import { CREATIVE } from "@/sim/config";
 
@@ -14,7 +14,10 @@ export const GET = handle(async () => {
     milestones: CREATIVE.milestones.map((m) => {
       const s = subs.find((x) => x.milestone === m.id) ?? null;
       const avg = average(s?.scores ?? null);
-      return { id: m.id, open: isOpen(game, m.id), submission: s, average: avg, boost: boostFromAverage(avg) };
+      const open = isOpen(game, m.id);
+      // Closed with nothing turned in and no grade: counts as the lowest score, like an assignment not handed in.
+      const missing = !open && !turnedIn(s) && avg === null;
+      return { id: m.id, open, submission: s, average: avg, missing, boost: boostFromAverage(missing ? CREATIVE.missingScore : avg) };
     }),
   };
 });

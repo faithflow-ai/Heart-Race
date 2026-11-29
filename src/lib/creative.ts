@@ -124,20 +124,32 @@ export async function gradeSubmission(firmId: string, milestoneId: string, score
  */
 export async function creativeBoosts(gameId: string, round: number): Promise<Record<string, number>> {
   const subs = await submissionsForGame(gameId);
-  const out: Record<string, number> = {};
+  const teams = (await q<{ id: string }>("select id from firms where game_id = $1 and not is_ai", [gameId])).map((r) => r.id);
   const order = [...CREATIVE.milestones].sort((a, b) => b.round - a.round);
-  const byFirm = new Map<string, Submission[]>();
-  for (const s of subs) byFirm.set(s.firm_id, [...(byFirm.get(s.firm_id) ?? []), s]);
-  for (const [fid, list] of byFirm) {
-    for (const m of order) {
-      if (m.round >= round) continue;
-      const s = list.find((x) => x.milestone === m.id);
-      const avg = average(s?.scores ?? null);
-      if (avg !== null) {
-        out[fid] = boostFromAverage(avg);
-        break;
-      }
-    }
+  for (const m of order) {
+    if (m.round >= round) continue;
+    const ms = subs.filter((s) => s.milestone === m.id);
+    // Equal treatment: a milestone's grades take effect for every team in the same round, once every team that
+    // turned work in has a grade. Until then no team gets that milestone's effect (the one before it still applies).
+    if (teams.some((fid) => { const s = ms.find((x) => x.firm_id === fid); return !!s && turnedIn(s) && average(s.scores) === null; })) continue;
+    const out: Record<string, number> = {};
+    for (const fid of teams) out[fid] = boostFromAverage(milestoneAverage(ms.find((x) => x.firm_id === fid) ?? null));
+    return out;
   }
-  return out;
+  return {};
+}
+
+/** True when the team submitted at least one link for the milestone. */
+export function turnedIn(s: Submission | null): boolean {
+  return !!s && Object.values(s.links ?? {}).some((v) => !!v);
+}
+
+/**
+ * The average that counts for a closed milestone: the instructor's grade if there is one; otherwise,
+ * work not turned in counts as the lowest score (like an assignment not handed in).
+ */
+export function milestoneAverage(s: Submission | null): number {
+  const avg = average(s?.scores ?? null);
+  if (avg !== null) return avg;
+  return turnedIn(s) ? 3 : CREATIVE.missingScore;
 }

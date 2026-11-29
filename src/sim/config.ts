@@ -106,6 +106,8 @@ export const CREATIVE = {
   ],
   /** Average rubric score (1-5) of 3 = no effect; each point above or below moves ad effectiveness in the campaign's segment by this much. */
   boostPerPoint: 0.05,
+  /** A milestone with no work turned in counts as this average (the lowest rubric score), like an assignment not handed in. */
+  missingScore: 1,
 } as const;
 export type MilestoneId = (typeof CREATIVE.milestones)[number]["id"];
 
@@ -392,8 +394,6 @@ export type ScoreKey = keyof typeof SCORECARD_WEIGHTS;
 
 export const AI = {
   firmsPerMarket: 8,
-  /** Default difficulty (0-10) by round; the console can override per firm. */
-  defaultLevelByRound: [4, 4, 4, 5, 5.5, 6.5, 7, 7.5],
   styles: {
     premium: { name: "Premium differentiator" },
     lowcost: { name: "Low-cost leader" },
