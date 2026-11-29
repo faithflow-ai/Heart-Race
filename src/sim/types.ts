@@ -277,7 +277,8 @@ export interface RoundResult {
     unitsByFirmSegment: Record<string, Partial<Record<SegmentId, number>>>;
     pricesByFirm: Record<string, { productId: string; name: string; tier: Tier; region: RegionId; price: number }[]>;
     /** Market event: the outside rival's units in its segment (missing when it isn't in the market). */
-    rival?: { name: string; segment: SegmentId; units: number; demand: number };
+    /** The market-event entrant. byRegion: units sold per region (results from Nov 29 2026 on). */
+    rival?: { name: string; segment: SegmentId; units: number; demand: number; byRegion?: Partial<Record<RegionId, number>> };
   };
   /** Decisions as used (after carry-forward), for audit and rerun. */
   decisions: Record<string, FirmDecision>;

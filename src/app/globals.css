@@ -367,3 +367,21 @@ input.num-in { text-align: right; font-variant-numeric: tabular-nums; }
 .cellgrid td, .cellgrid th { padding: 4px 6px; }
 .cellgrid th { font-size: 12px; }
 .cellgrid input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
+
+/* Market tab and debrief: donuts and share tables */
+.donut { margin: 0; text-align: center; flex: none; }
+.donut figcaption { font-size: 13px; font-weight: 600; margin-top: 4px; }
+.donut-big { font-family: var(--font-display); font-size: 22px; font-weight: 600; fill: var(--ink); }
+.donut-small { font-size: 11px; fill: var(--muted); }
+.share-pair { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.share-table { width: 100%; }
+.share-table td, .share-table th { padding: 4px 6px; }
+.region-donuts { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 12px; align-items: start; }
+.region-donuts .rd { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.region-donuts .rd .share-table { font-size: 12px; }
+.region-donuts .rd .share-table th:nth-child(3), .region-donuts .rd .share-table td:nth-child(3),
+.region-donuts .rd .share-table th:nth-child(5), .region-donuts .rd .share-table td:nth-child(5) { display: none; }
+@media (max-width: 1100px) { .region-donuts { grid-template-columns: repeat(3, 1fr); } }
+.rank-grid td.target { outline: 2px solid var(--pulse); outline-offset: -3px; background: var(--accent-soft); }
+.rank-grid td.allcol { border-left: 2px solid var(--line); }
+.deck-panels .panel { border: none; box-shadow: none; padding: 0; background: transparent; }

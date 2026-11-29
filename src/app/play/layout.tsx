@@ -38,6 +38,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           { href: "/play", label: "Home", exact: true },
           { href: "/play/decide", label: "Decisions" },
           { href: "/play/results", label: "Results" },
+          { href: "/play/market", label: "Market" },
           { href: "/play/research", label: "Research" },
           { href: "/play/learn", label: "Learn" },
           { href: "/play/creative", label: "Creative" },

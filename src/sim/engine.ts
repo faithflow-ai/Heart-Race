@@ -935,7 +935,7 @@ export function processRound(input: ProcessInput): RoundResult {
 
   const rivalRows = rows.filter((x) => rowFirm.get(x) === RIVAL_ID);
   const rival = ev.rival && rivalRows.length
-    ? { name: EVENT_RULES.rival.brand, segment: ev.rival.segment, units: Math.round(rivalRows.reduce((a, x) => a + x.units, 0)), demand: Math.round(rivalRows.reduce((a, x) => a + x.demandUnits, 0)) }
+    ? { name: EVENT_RULES.rival.brand, segment: ev.rival.segment, units: Math.round(rivalRows.reduce((a, x) => a + x.units, 0)), demand: Math.round(rivalRows.reduce((a, x) => a + x.demandUnits, 0)), byRegion: Object.fromEntries(regionIds.map((r) => [r, Math.round(rivalRows.filter((x) => x.region === r).reduce((a, x) => a + x.units, 0))])) as Partial<Record<RegionId, number>> }
     : undefined;
   return { round, state, reports, scores, market: { demand, unitsByFirmSegment, pricesByFirm, ...(rival ? { rival } : {}) }, decisions };
 }
