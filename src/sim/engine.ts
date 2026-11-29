@@ -582,6 +582,22 @@ export function processRound(input: ProcessInput): RoundResult {
     for (const s of segIds)
       for (const r of regionIds) {
         const cell = rows.filter((x) => x.segment === s && x.region === r);
+        // A firm's second product aimed at the same buyers adds less than its first: buyers who would pick
+        // one of them mostly overlap. Each firm's pull in the cell = its strongest product + a part of the rest.
+        const byFirm = new Map<string, ShareRow[]>();
+        for (const x of cell) {
+          const fid = rowFirm.get(x) ?? "";
+          byFirm.set(fid, [...(byFirm.get(fid) ?? []), x]);
+        }
+        for (const list of byFirm.values()) {
+          if (list.length < 2) continue;
+          const e = list.map((x) => x.attractiveness * x.availability);
+          const sum = e.reduce((a, b) => a + b, 0);
+          const top = Math.max(...e);
+          if (sum <= 0) continue;
+          const k = (top + DEMAND_MODEL.siblingOverlap * (sum - top)) / sum;
+          for (const x of list) x.attractiveness *= k;
+        }
         const sumE = cell.reduce((a, x) => a + x.attractiveness * x.availability, 0);
         const denom = sumE + DEMAND_MODEL.outsideOption;
         for (const x of cell) x.demandUnits = (demand[s][r] * x.attractiveness * x.availability) / denom;
@@ -1005,6 +1021,14 @@ const ROP_CAP = 8;
 const ROP_MIN_PROMO = 50_000;
 
 /** The partner margin that's normal for where these segments shop (base margins weighted by each segment's channel mix and size). */
+/** The best coverage a firm can reach for a segment in a region: every channel open, local partner, full stocking. */
+export function reachableCoverage(seg: SegmentId, region: RegionId): number {
+  const mix = SEGMENT_PROFILES[seg].channelMix;
+  let t = 0;
+  for (const ch of REGION_PROFILES[region].channels) t += (mix[ch] ?? 0) * Math.min(1, CHANNEL_TERMS[ch].coverage * ENTRY_MODES.partner.coverageBoost);
+  return Math.max(0.01, Math.min(1, t));
+}
+
 export function normalMargin(segs: SegmentId[]): number {
   let m = 0;
   let w = 0;
@@ -1085,7 +1109,9 @@ function scoreRound(
       const best = liveIds.length
         ? Math.max(...liveIds.map((pid) => availability(fs, r, s, fundedTrade(pid, r)).total))
         : availability(fs, r, s, 0).total;
-      cov += w * best;
+      // Judge coverage against what is reachable for these buyers, so segments that shop more online
+      // (where a brand's own store reaches fewer of them) aren't marked down for it.
+      cov += w * Math.min(1, best / reachableCoverage(s, r));
       covW += w;
     }
     const coverage = covW ? cov / covW : 0;
