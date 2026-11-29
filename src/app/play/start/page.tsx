@@ -185,6 +185,7 @@ function RoundStep() {
             ))}
           </tbody>
         </table>
+        <p className="small muted">Most-improved bonus: a team whose average score in Round 5, Round 6 and the Final beats its average in Rounds 1 to 3 earns a quarter point per point of improvement, up to 3 points, on its season score.</p>
         <p className="small muted">Board meetings: your team presents to the Vibe Electronics board after Round 4 and after the Final round.</p>
       </div>
     </>
