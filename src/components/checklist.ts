@@ -69,8 +69,9 @@ export function checklistItems(t: TeamData): { text: string; tab: StepId }[] {
   if (!d.strategy.companyName.trim()) add("Company not named", "strategy");
   if (!d.strategy.mission.trim()) add("Mission is blank", "strategy");
   if (!d.strategy.norms.trim()) add("Team charter is blank", "strategy");
-  if (!d.strategy.targetCells?.length && !d.strategy.targetSegments.length) add("No target segments chosen", "strategy");
-  else if (!d.strategy.targetCells?.length) add("Target cells not ticked: tick the segments you target in each region", "strategy");
+  // Ticked cells set both lists; older decisions (segments and regions picked separately) still work.
+  if (!d.strategy.targetSegments.length) add("No target segments chosen", "strategy");
+  if (!d.strategy.targetRegions.length) add("No target regions chosen", "strategy");
   const pm = d.strategy.positionMap;
   if (MAP_REQUIRED_ROUNDS.includes(round)) {
     if (!pm?.x || !pm?.y) add("Positioning map not drawn yet (required this round)", "strategy");
