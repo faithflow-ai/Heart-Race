@@ -362,3 +362,8 @@ input.num-in { text-align: right; font-variant-numeric: tabular-nums; }
 .empty h2 { margin: 0 0 6px; font-family: var(--font-display); }
 .empty p { max-width: 520px; margin: 0 auto 8px; color: var(--muted); }
 .auth-brand > svg:first-child { align-self: flex-start; }
+
+/* Target cells grid on Decisions step 1 */
+.cellgrid td, .cellgrid th { padding: 4px 6px; }
+.cellgrid th { font-size: 12px; }
+.cellgrid input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }

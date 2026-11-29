@@ -21,6 +21,7 @@ const STRATEGY_LABELS: Record<string, string> = {
   posture: "competitive posture",
   targetSegments: "target segments",
   targetRegions: "target regions",
+  targetCells: "target segments by region",
 };
 const POSTURE: Record<string, string> = { differentiate: "Differentiate", cost: "Lead on cost", niche: "Niche focus", follow: "Fast follower", "": "none" };
 const GOAL_LABELS: Record<string, string> = { share: "share goal", revenue: "revenue goal", margin: "operating margin goal", awareness: "awareness goal", satisfaction: "satisfaction goal" };
@@ -88,12 +89,17 @@ export function describeChange(path: string, oldV: unknown, newV: unknown, names
     const label = STRATEGY_LABELS[a] ?? a;
     if (a === "targetSegments") return fromTo(label, list(oldV, SEG), list(newV, SEG));
     if (a === "targetRegions") return fromTo(label, list(oldV, REG), list(newV, REG));
+    if (a === "targetCells") return fromTo(label, cellList(oldV), cellList(newV));
     if (a === "posture") return fromTo(label, POSTURE[String(oldV ?? "")] ?? String(oldV), POSTURE[String(newV ?? "")] ?? String(newV));
     if (a === "positionMap") return "updated the positioning map";
     if (a === "teamColor") return "changed the team color";
     if (a === "companyName") return oldV ? fromTo(label, text(oldV), text(newV)) : `named the company ${text(newV)}`;
     if (!oldV) return `wrote the ${label}: ${text(newV)}`;
     return `edited the ${label}: ${text(newV)}`;
+  }
+  if (head === "goals" && a === "cellShare") {
+    if (b) return fromTo(`share goal for ${cellName(b)}`, numText(oldV, "pct"), numText(newV, "pct"));
+    return "";
   }
   if (head === "goals" && a === "segmentShare") {
     if (b) return fromTo(`share goal for ${SEG[b] ?? b}`, numText(oldV, "pct"), numText(newV, "pct"));
@@ -160,4 +166,14 @@ export function describeChange(path: string, oldV: unknown, newV: unknown, names
   }
   // Fallback: still readable, never raw JSON.
   return `changed ${segs.filter((x) => !x.startsWith("#")).join(" ")}`;
+}
+
+/** "Budget & First-Time in North America" from "budget_na". */
+function cellName(key: string): string {
+  const [s, r] = key.split("_");
+  return `${SEG[s] ?? s} in ${REG[r] ?? r}`;
+}
+function cellList(v: unknown): string {
+  const xs = Array.isArray(v) ? (v as string[]) : [];
+  return xs.length ? xs.map(cellName).join(", ") : "none";
 }

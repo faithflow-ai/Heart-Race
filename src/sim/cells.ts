@@ -31,3 +31,10 @@ export function cellSegments(cells: Cell[]): SegmentId[] {
 export function cellRegions(cells: Cell[]): RegionId[] {
   return REGIONS.map((r) => r.id).filter((r) => cells.some((c) => c.region === r));
 }
+
+/** "Budget & First-Time in North America". */
+export function cellLabel(key: string): string {
+  const c = parseCell(key);
+  if (!c) return key;
+  return `${SEGMENTS.find((s) => s.id === c.segment)!.name} in ${REGIONS.find((r) => r.id === c.region)!.name}`;
+}

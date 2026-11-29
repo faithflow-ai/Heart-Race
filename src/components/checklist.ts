@@ -69,8 +69,8 @@ export function checklistItems(t: TeamData): { text: string; tab: StepId }[] {
   if (!d.strategy.companyName.trim()) add("Company not named", "strategy");
   if (!d.strategy.mission.trim()) add("Mission is blank", "strategy");
   if (!d.strategy.norms.trim()) add("Team charter is blank", "strategy");
-  if (!d.strategy.targetSegments.length) add("No target segments chosen", "strategy");
-  if (!d.strategy.targetRegions.length) add("No target regions chosen", "strategy");
+  if (!d.strategy.targetCells?.length && !d.strategy.targetSegments.length) add("No target segments chosen", "strategy");
+  else if (!d.strategy.targetCells?.length) add("Target cells not ticked: tick the segments you target in each region", "strategy");
   const pm = d.strategy.positionMap;
   if (MAP_REQUIRED_ROUNDS.includes(round)) {
     if (!pm?.x || !pm?.y) add("Positioning map not drawn yet (required this round)", "strategy");
@@ -104,7 +104,7 @@ export function checklistItems(t: TeamData): { text: string; tab: StepId }[] {
     }
     if (t.budget.remaining < 0) add("Marketing spending is over budget (it will be scaled down at the deadline)", "pricing");
   }
-  if (round >= UNLOCKS.goals && ([d.goals.revenue, d.goals.margin, d.goals.awareness, d.goals.satisfaction].some((v) => v === null) || d.strategy.targetSegments.some((s) => d.goals.segmentShare?.[s] == null)))
+  if (round >= UNLOCKS.goals && ([d.goals.revenue, d.goals.margin, d.goals.awareness, d.goals.satisfaction].some((v) => v === null) || (d.strategy.targetCells?.length ? d.strategy.targetCells.some((k) => d.goals.cellShare?.[k] == null) : d.strategy.targetSegments.some((s) => d.goals.segmentShare?.[s] == null))))
     add("Some numeric goals are blank", "strategy");
   for (const w of capitalWarnings(t)) add(w.text, w.step);
   if (!d.reflection.trim()) add("Round reflection is empty", "review");
