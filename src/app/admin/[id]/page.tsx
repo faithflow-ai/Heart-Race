@@ -120,7 +120,7 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
       {o.showcase && <ShowcasePanel id={id} sc={o.showcase} />}
       {o.demo && <DemoPanel id={id} demo={o.demo} showcase={!!o.showcase} />}
 
-      <div className="panel">
+      {!o.guest && <div className="panel">
         <div className="row">
           {g.status === "setup" && !over && <button className="primary" disabled={busy} onClick={() => window.confirm(`${teamIssues.length ? `Some teams need a look:\n${teamIssues.map((x) => `• ${x}`).join("\n")}\n\n` : ""}Start the deadline clock now? Rounds will then close and score automatically at each weekly deadline.`) && patch({ start: true }, "Deadline clock started. Rounds will close and score automatically at each deadline.")}>{g.current_round > 0 ? "Resume automatic deadlines" : "Start now (turns on the deadline clock)"}</button>}
           {g.status === "active" && <button disabled={busy} onClick={() => patch({ pause: true }, "Automatic processing paused.")}>Pause automatic processing</button>}
@@ -136,12 +136,12 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
           )}
         </div>
         <p className="small muted">Rounds close and score on their own at each deadline once the deadline clock is on. <b>Close and score now</b> ends the open round early (for example to test) and opens the next one. <b>Re-run</b> recomputes the last scored round with the same decisions, after a fix. There is no tool to change a team&apos;s results.</p>
-      </div>
+      </div>}
 
       <Dashboard id={id} ver={ver} />
 
       <div className="grid2">
-        <Schedule g={g} onSave={(b) => patch(b)} />
+        {!o.guest && <Schedule g={g} onSave={(b) => patch(b)} />}
         <div className="panel">
           <h2 style={{ marginTop: 0 }}>Exports (CSV)</h2>
           <ul>
@@ -183,19 +183,19 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
                   {flagCount[f.id] ? <a href={`/admin/${id}/activity`} className="badge warn" style={{ marginTop: 4 }} title="Unusual activity flags: a reason to look closer, not proof">{flagCount[f.id]} activity flag{flagCount[f.id] === 1 ? "" : "s"}</a> : null}
                 </td>
                 <td>
-                  <label className="inline small" style={{ margin: "0 0 4px" }} title="How many students you assigned to this team. Used only for the 'not everyone has joined' warning.">
+                  {!o.guest && <label className="inline small" style={{ margin: "0 0 4px" }} title="How many students you assigned to this team. Used only for the 'not everyone has joined' warning.">
                     Assigned:
                     <input type="number" min={1} max={6} defaultValue={f.expected_members ?? ""} placeholder="–" style={{ width: 56, padding: "1px 4px" }} onBlur={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== (f.expected_members ?? null)) patchFirm({ firmId: f.id, expected: v }); }} />
                     <span className="muted">{f.members.length} joined</span>
-                  </label>
+                  </label>}
                   {!f.members.length && <span className="muted small">Nobody yet</span>}
                   {f.members.map((m) => (
                     <div key={m.user_id} className="row small" style={{ gap: 6 }}>
                       <span title={m.email}>{m.name}</span>
-                      <select style={{ width: "auto", padding: "1px 4px", fontSize: 12 }} value={m.firm_id} onChange={(e) => act(() => api(`/api/games/${id}/members`, { method: "PATCH", body: { userId: m.user_id, firmId: e.target.value } }), `Moved ${m.name}.`)}>
+                      {!o.guest && <><select style={{ width: "auto", padding: "1px 4px", fontSize: 12 }} value={m.firm_id} onChange={(e) => act(() => api(`/api/games/${id}/members`, { method: "PATCH", body: { userId: m.user_id, firmId: e.target.value } }), `Moved ${m.name}.`)}>
                         {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                       </select>
-                      <a href="#" onClick={(e) => { e.preventDefault(); const pw = window.prompt(`New temporary password for ${m.name} (8+ characters):`); if (pw) act(() => api(`/api/games/${id}/members`, { body: { userId: m.user_id, password: pw } }), `Password reset for ${m.name}. Tell them the new password.`); }}>reset password</a>
+                      <a href="#" onClick={(e) => { e.preventDefault(); const pw = window.prompt(`New temporary password for ${m.name} (8+ characters):`); if (pw) act(() => api(`/api/games/${id}/members`, { body: { userId: m.user_id, password: pw } }), `Password reset for ${m.name}. Tell them the new password.`); }}>reset password</a></>}
                     </div>
                   ))}
                 </td>
@@ -223,11 +223,11 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
               <tr key={f.id}>
                 <td>{f.name}</td>
                 <td style={{ width: 230 }}>
-                  <select value={f.ai_style} onChange={(e) => patchFirm({ firmId: f.id, aiStyle: e.target.value })}>
+                  {o.guest ? AI.styles[f.ai_style]?.name ?? f.ai_style : <select value={f.ai_style} onChange={(e) => patchFirm({ firmId: f.id, aiStyle: e.target.value })}>
                     {Object.entries(AI.styles).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
-                  </select>
+                  </select>}
                 </td>
-                <td style={{ width: 120 }}><input type="number" step={0.5} min={0} max={10} defaultValue={f.ai_level ?? ""} placeholder="default" onBlur={(e) => patchFirm({ firmId: f.id, aiLevel: e.target.value === "" ? null : Number(e.target.value) })} /></td>
+                <td style={{ width: 120 }}>{o.guest ? (f.ai_level ?? "default") : <input type="number" step={0.5} min={0} max={10} defaultValue={f.ai_level ?? ""} placeholder="default" onBlur={(e) => patchFirm({ firmId: f.id, aiLevel: e.target.value === "" ? null : Number(e.target.value) })} />}</td>
                 <td className="num">{f.effectiveLevel}</td>
                 <td className="num">{f.lastScore ? `${f.lastScore.total.toFixed(1)} (#${f.lastScore.rank})` : "–"}</td>
                 <td className="num"><a href={`/admin/${id}/firm/${f.id}`}>View</a></td>
@@ -244,7 +244,7 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
         </div>
       )}
 
-      <MarketRules g={g} onSave={(b) => patch(b)} />
+      {!o.guest && <MarketRules g={g} onSave={(b) => patch(b)} />}
     </>
   );
 }
