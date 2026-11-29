@@ -1,6 +1,6 @@
 "use client";
 import { use, useEffect, useState } from "react";
-import { GuestLock } from "@/components/GuestContext";
+import { GuestLock, useGuest } from "@/components/GuestContext";
 import { api } from "@/components/client";
 import { CREATIVE, ROUNDS, SEGMENTS, TONES, type ToneId } from "@/sim/config";
 import { Empty } from "@/components/Empty";
@@ -11,6 +11,7 @@ interface Team { id: string; name: string; targets: string[]; positioning: strin
 const segName = (id: string) => SEGMENTS.find((s) => s.id === id)?.name ?? "not set";
 
 function GradeForm({ gameId, team, m, sub, onSaved }: { gameId: string; team: Team; m: (typeof CREATIVE.milestones)[number]; sub: Sub | undefined; onSaved: () => void }) {
+  const guest = useGuest();
   const [scores, setScores] = useState<Record<string, number>>(sub?.scores ?? {});
   const [feedback, setFeedback] = useState(sub?.feedback ?? "");
   const [msg, setMsg] = useState<{ kind: string; text: string } | null>(null);
@@ -66,6 +67,12 @@ function GradeForm({ gameId, team, m, sub, onSaved }: { gameId: string; team: Te
         {sub?.graded_at && <span className="small muted">Last graded {new Date(sub.graded_at).toLocaleString()}</span>}
       </div>
       </GuestLock>
+      {guest && (
+        <p className="small">
+          {avg !== null ? <>Instructor&apos;s grade: <b>{avg.toFixed(1)} of 5</b> ({CREATIVE.rubric.map((r) => `${r.name} ${scores[r.id] ?? "–"}`).join(", ")}).</> : "Not graded yet."}
+          {feedback && <> Feedback: <i>{feedback}</i></>}
+        </p>
+      )}
       {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
     </div>
   );
