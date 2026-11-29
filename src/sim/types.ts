@@ -222,6 +222,9 @@ export interface PnL {
   expansion: number;
   /** One-time fees for leaving regions (missing in older results). */
   exitFees?: number;
+  /** Final round only: loss on stock cleared at the end of the game (cost minus what clearance brought back). Already inside
+   *  clearanceRevenue and cogs; shown as its own line. Missing in older results. */
+  endOfGameClearance?: number;
   /** Interest on the HQ emergency loan (missing in older results). */
   interest?: number;
   overhead: number;
@@ -269,6 +272,8 @@ export interface FirmReport {
 
 export interface RoundResult {
   round: number;
+  /** Creative quality effect each team had this round (stored so a rerun uses the same; missing in older results). */
+  creativeBoost?: Record<string, number>;
   state: GameState;
   reports: Record<string, FirmReport>;
   scores: Record<string, ScoreBreakdown>;

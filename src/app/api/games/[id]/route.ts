@@ -1,6 +1,8 @@
 import { HttpError, isGuest, requireInstructor } from "@/lib/auth";
 import { showcaseInfo } from "@/lib/showcase";
 import { q } from "@/lib/db";
+import { average, submissionsForGame, turnedIn } from "@/lib/creative";
+import { CREATIVE } from "@/sim/config";
 import { firmMeta, getFirms, getResult, processedRounds, setTeamCount, settingsOf } from "@/lib/game";
 import { instructorGame } from "@/lib/access";
 import { deleteDemoGame, demoInfo } from "@/lib/demo";
@@ -26,6 +28,13 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
   const flagged = latest
     ? firms.flatMap((f) => (latest.reports[f.id]?.concerns ?? []).filter((c) => c.title.startsWith("Ad claims")).map((c) => ({ firm: f.name, ...c })))
     : [];
+  // Creative work turned in but not graded yet, for milestones whose effect starts with the open round.
+  // A milestone's grades take effect for all teams together, so ungraded work holds everyone's effect back.
+  const subs = await submissionsForGame(g.id);
+  const creativePending = CREATIVE.milestones
+    .filter((m) => m.round < g.current_round && m.round < 7)
+    .map((m) => ({ title: m.title, teams: firms.filter((f) => !f.is_ai && subs.some((s) => s.firm_id === f.id && s.milestone === m.id && turnedIn(s) && average(s.scores) === null)).map((f) => f.name) }))
+    .filter((x) => x.teams.length > 0);
   // A guest never gets logins: no demo or showcase passwords, no fake students' emails.
   const guest = isGuest(u);
   const settings = settingsOf(g) as unknown as Record<string, unknown>;
@@ -53,6 +62,7 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
     })),
     rounds,
     flagged,
+    creativePending,
   };
 });
 

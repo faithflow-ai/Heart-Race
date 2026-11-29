@@ -289,6 +289,26 @@ export function processRound(input: ProcessInput): RoundResult {
     fs.marketingPot -= research;
     pnl.research = research;
 
+    // Promotion only runs where the team sells this round: regions it is in (and not leaving) or is entering now.
+    // Ad dollars left in a region it has exited (or never entered) are dropped, not charged, and don't carry forward.
+    if (round >= 1) {
+      for (const r of regionIds) {
+        const rd = d.regions[r];
+        const sells = fs.regions[r] ? !rd?.exit : !!rd?.enter;
+        if (sells) continue;
+        let dropped = 0;
+        for (const pid of Object.keys(d.plan)) {
+          const c = d.plan[pid]?.[r];
+          if (!c) continue;
+          dropped += cellPromo(c);
+          c.media = emptyMedia();
+          c.promotion = 0;
+          c.production = 0;
+        }
+        if (dropped > 0) notes.push(`$${Math.round(dropped).toLocaleString()} of promotion planned for ${regionName(r)} was not spent: you don't sell there this round.`);
+      }
+    }
+
     // Promotion (charged to the marketing pot; scaled down if over budget).
     let promoAsked = 0;
     for (const pid of Object.keys(d.plan)) for (const r of regionIds) promoAsked += cellPromo(d.plan[pid]?.[r]);
@@ -816,8 +836,22 @@ export function processRound(input: ProcessInput): RoundResult {
           rep.notes.push(`${Math.round(l.units).toLocaleString()} unsold units of ${ps.spec.name} in ${r.toUpperCase()} were cleared at a discount.`);
           l.units = 0;
         }
+        // End of the game: stock still on hand after the Final round is cleared at the usual discount,
+        // so units made but never sold cost the team in profit, as they would in any earlier round.
+        if (round === ROUNDS.final) {
+          const endUnits = lots.reduce((a, l) => a + l.units, 0);
+          if (endUnits > 0) {
+            const back = endUnits * uc * PRODUCTION.clearanceRecovery;
+            const cost = lots.reduce((a, l) => a + l.units * (l.cost ?? uc), 0);
+            pnl.clearanceRevenue += back;
+            pnl.cogs += cost;
+            pnl.endOfGameClearance = (pnl.endOfGameClearance ?? 0) + cost - back;
+            rep.notes.push(`End of the game: ${Math.round(endUnits).toLocaleString()} unsold units of ${ps.spec.name} in ${r.toUpperCase()} were cleared at a discount.`);
+            for (const l of lots) l.units = 0;
+          }
+        }
         fs.inventory[pid][r] = lots.filter((l) => l.units > 0);
-        const left = fs.inventory[pid][r]!.reduce((a, l) => a + l.units, 0);
+        const left =fs.inventory[pid][r]!.reduce((a, l) => a + l.units, 0);
         pnl.holding += left * uc * PRODUCTION.holdingCostRate;
         inventoryValue += fs.inventory[pid][r]!.reduce((a, l) => a + l.units * (l.cost ?? uc), 0);
         const sup = rep.supply.find((y) => y.productId === pid && y.region === r);

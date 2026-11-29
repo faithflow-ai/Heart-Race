@@ -6,7 +6,7 @@ import { CREATIVE, ROUNDS, SEGMENTS, TONES, type ToneId } from "@/sim/config";
 import { Empty } from "@/components/Empty";
 
 interface Sub { links: Record<string, string>; note: string; submitted_at: string | null; submitted_by_name?: string | null; scores: Record<string, number> | null; feedback: string; graded_at: string | null }
-interface M { id: string; open: boolean; submission: Sub | null; average: number | null; boost: number }
+interface M { id: string; open: boolean; submission: Sub | null; average: number | null; missing?: boolean; boost: number }
 
 const segName = (id: string) => SEGMENTS.find((s) => s.id === id)?.name ?? "not set";
 const when = (s: string) => new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -52,6 +52,12 @@ function Milestone({ m, state, readOnly, onSaved }: { m: (typeof CREATIVE.milest
       </fieldset>
       {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
       {!state.open && !s?.submitted_at && <p className="small muted">Nothing was submitted for this milestone.</p>}
+      {state.missing && (
+        <div className="notice warn" style={{ marginTop: 12 }}>
+          Nothing was turned in for this milestone, so it counts as 1 out of 5, like an assignment not handed in.
+          {m.round !== ROUNDS.final && <> Effect in the sim: {Math.round(state.boost * 100)}% ad effectiveness with each product&apos;s campaign segment, once your instructor has graded every team&apos;s work for this milestone.</>}
+        </div>
+      )}
       {s?.scores && (
         <div style={{ marginTop: 12 }}>
           <h3 style={{ marginBottom: 4 }}>Instructor grade: {state.average?.toFixed(1)} out of 5</h3>
@@ -66,7 +72,7 @@ function Milestone({ m, state, readOnly, onSaved }: { m: (typeof CREATIVE.milest
           {m.round === ROUNDS.final ? (
             <p className="small muted">The Final round is the last round, so this grade doesn&apos;t change any sim results. It counts as part of your final board presentation.</p>
           ) : <p className="small muted">
-            Effect in the sim: {state.boost === 0 ? "none (a 3 out of 5 is neutral)" : `${state.boost > 0 ? "+" : ""}${Math.round(state.boost * 100)}% ad effectiveness`} with each product&apos;s campaign segment, from the next round until your next creative milestone is graded.
+            Effect in the sim: {state.boost === 0 ? "none (a 3 out of 5 is neutral)" : `${state.boost > 0 ? "+" : ""}${Math.round(state.boost * 100)}% ad effectiveness`} with each product&apos;s campaign segment, starting with the first round processed after every team's work for this milestone is graded, until your next milestone takes over.
           </p>}
         </div>
       )}

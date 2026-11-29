@@ -34,6 +34,7 @@ interface Overview {
   firms: Firm[];
   rounds: { round: number; processed_at: string; run_count: number }[];
   flagged: { firm: string; title: string; detail: string }[];
+  creativePending?: { title: string; teams: string[] }[];
   demo: { password: string; students: { name: string; email: string; team: string | null }[] } | null;
   showcase?: { guestEmail: string; guestPassword: string; built: number; stopAfter?: number } | null;
   guest?: boolean;
@@ -236,6 +237,12 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
           </tbody>
         </table>
       </div>
+
+      {(o.creativePending ?? []).map((c) => (
+        <div key={c.title} className="notice warn">
+          <b>Creative grades needed: {c.title}.</b> Not graded yet: {c.teams.join(", ")}. This milestone&apos;s grades take effect for all teams together once every team&apos;s work is graded, so grade them before the next deadline. <a href={`/admin/${o.game.id}/creative`}>Grade creative work</a>
+        </div>
+      ))}
 
       {o.flagged.length > 0 && (
         <div className="panel">

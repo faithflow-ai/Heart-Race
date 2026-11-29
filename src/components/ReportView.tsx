@@ -120,6 +120,7 @@ export function ReportView({ round, report, score, leaderboard, names, proforma,
                 <div>Clearance sales</div><div>{money(pnl.clearanceRevenue)}</div>
                 <div><b>Revenue</b></div><div><b>{money(pnl.revenue)}</b></div>
                 <div>Cost of goods sold</div><div>-{money(pnl.cogs)}</div>
+                {(pnl.endOfGameClearance ?? 0) > 0 && <><div className="muted small">Includes loss on stock cleared at the end of the game</div><div className="muted small">-{money(pnl.endOfGameClearance ?? 0)}</div></>}
                 <div>Overtime premium</div><div>-{money(pnl.overtimePremium)}</div>
                 <div>Inventory holding</div><div>-{money(pnl.holding)}</div>
                 <div>Factory fixed cost</div><div>-{money(pnl.capacityFixed)}</div>

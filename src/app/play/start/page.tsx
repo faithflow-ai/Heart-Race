@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTeam } from "@/components/TeamContext";
 import { api } from "@/components/client";
@@ -7,7 +7,7 @@ import { Markdown } from "@/components/Markdown";
 import { startStepsDone } from "@/components/start";
 import { ROUNDS, SCORECARD_WEIGHTS } from "@/sim/config";
 import { FAQ, ROUND_FOCUS } from "@/sim/content";
-import { SCENARIO } from "@/sim/lessons";
+import type { Section } from "@/sim/lessons";
 import { QUIZ, START_STEPS, type StartStepId } from "@/sim/start";
 
 export default function StartPage() {
@@ -142,10 +142,16 @@ function Start() {
 }
 
 function Briefing() {
+  // The briefing comes from the server, so instructor notes never reach a student's browser.
+  const [scenario, setScenario] = useState<Section[] | null>(null);
+  useEffect(() => {
+    api<{ scenario: Section[] }>("/api/team/lessons").then((r) => setScenario(r.scenario)).catch(() => setScenario([]));
+  }, []);
   return (
     <div className="panel">
       <p className="small muted" style={{ marginTop: 0 }}>Click a heading to open it. Start with the first three, then read the rest before you make your first decisions.</p>
-      {SCENARIO.map((s, i) => (
+      {!scenario && <p className="muted">Loading the briefing…</p>}
+      {(scenario ?? []).map((s, i) => (
         <details key={s.title} open={i === 0} style={{ marginBottom: 8 }}>
           <summary><b>{i + 1}. {s.title}</b></summary>
           <Markdown text={s.body} />

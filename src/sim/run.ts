@@ -33,9 +33,15 @@ export function runRound(opts: {
   });
 }
 
+/**
+ * Default AI difficulty (0-10) by round; the console can override per firm. Kept here, not in config.ts,
+ * because config.ts is also sent to students' browsers.
+ */
+export const DEFAULT_AI_LEVEL_BY_ROUND = [4, 4, 4, 5, 5.5, 6.5, 7, 7.5];
+
 /** Default AI level for a round (console can override per firm). */
 export function defaultAiLevel(round: number) {
-  return AI.defaultLevelByRound[round] ?? 5;
+  return DEFAULT_AI_LEVEL_BY_ROUND[round] ?? 5;
 }
 
 export function makeAiFirms(n: number, startSlot: number): FirmMeta[] {
