@@ -58,6 +58,11 @@ describe("pre-freeze M2: stock left after the Final round", () => {
     expect(stock(fin.state.firms[id])).toBe(0);
     expect(p.endOfGameClearance ?? 0).toBeGreaterThan(0);
     expect(fin.reports[id].notes.some((n) => n.startsWith("End of the game"))).toBe(true);
+    // The supply table shows the units cleared, not just the empty warehouse.
+    const cleared = fin.reports[id].supply.reduce((a, y) => a + (y.clearedAtEnd ?? 0), 0);
+    expect(cleared).toBeGreaterThan(0);
+    expect(fin.reports[id].supply.every((y) => y.endInventory === 0)).toBe(true);
+    expect(out[6].reports[id].supply.every((y) => y.clearedAtEnd === undefined)).toBe(true);
     // Earlier rounds don't clear everything.
     expect(out[6].reports[id].pnl.endOfGameClearance ?? 0).toBe(0);
   });

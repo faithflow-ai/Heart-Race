@@ -255,7 +255,7 @@ export interface FirmReport {
   byChannel: Partial<Record<ChannelId, { units: number; revenue: number; margin: number }>>;
   rows: ShareRow[];
   /** Units per product per region: forecast, produced, demand, sold, lost, left over. */
-  supply: { productId: string; region: RegionId; forecast: number; produced: number; demand: number; sold: number; lost: number; endInventory: number; /** Buyers who came over when rivals ran out of stock (included in demand and sold; missing in older results). */ fromRivals?: number }[];
+  supply: { productId: string; region: RegionId; forecast: number; produced: number; demand: number; sold: number; lost: number; endInventory: number; /** Buyers who came over when rivals ran out of stock (included in demand and sold; missing in older results). */ fromRivals?: number; /** Final round only: unsold units cleared at a discount at the end of the game (endInventory is then 0; missing in older results). */ clearedAtEnd?: number }[];
   goals: { key: string; label: string; goal: number | null; actual: number }[];
   forecastAccuracy: number;
   budget: { start: number; release: number; earned: number; spent: number; end: number };

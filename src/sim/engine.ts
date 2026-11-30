@@ -849,6 +849,8 @@ export function processRound(input: ProcessInput): RoundResult {
             pnl.endOfGameClearance = (pnl.endOfGameClearance ?? 0) + cost - back;
             rep.notes.push(`End of the game: ${Math.round(endUnits).toLocaleString()} unsold units of ${ps.spec.name} in ${r.toUpperCase()} were cleared at a discount.`);
             for (const l of lots) l.units = 0;
+            const supEnd = rep.supply.find((y) => y.productId === pid && y.region === r);
+            if (supEnd) supEnd.clearedAtEnd = Math.round(endUnits);
           }
         }
         fs.inventory[pid][r] = lots.filter((l) => l.units > 0);
