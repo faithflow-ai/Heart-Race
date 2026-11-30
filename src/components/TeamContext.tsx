@@ -91,6 +91,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       const msg = (e as Error).message;
       if (msg.includes("haven't joined")) window.location.href = "/join";
+      else if (msg.includes("Instructors: open a team")) window.location.href = "/admin?viewas=ended";
       else if (msg.includes("sign in")) window.location.href = "/login";
       setError(msg);
     }
