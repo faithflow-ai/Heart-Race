@@ -61,7 +61,7 @@ export const STUDY_METHODS: Record<string, { measured: string; covers: string; p
   needs: {
     measured: "How much buyers in each segment value each feature, ad claim and tone, put into five words from \"Doesn't care\" to \"Must have\".",
     covers: "All five segments, all regions. Stays true all game unless a market event changes tastes.",
-    precision: "Words, not exact numbers: two features with the same word can still differ a little. The ideal product line ignores cost, so check it against the component prices before you brief it.",
+    precision: "Words, not exact numbers: two features with the same word can still differ a little. Turning the ratings into a design, and weighing them against what each component costs, is up to you.",
   },
   potential: {
     measured: "The model's expected number of buyers (from every firm, not just you) in each segment and region.",
@@ -100,7 +100,8 @@ export const STUDY_METHODS: Record<string, { measured: string; covers: string; p
   },
 };
 
-export const STUDY_INFO: Record<string, { answers: string; contents: string; when: string; concept: string }> = {
+/** beyondFree: what the study adds to what the free Results, Market and Learn tabs already show. */
+export const STUDY_INFO: Record<string, { answers: string; contents: string; when: string; concept: string; beyondFree?: string }> = {
   survey: {
     answers: "How big is each buyer group, and roughly what does each one want?",
     contents: "One table for the 5 segments (all regions combined): approximate buyers per round, the typical price paid and the top features each segment wants.",
@@ -109,7 +110,7 @@ export const STUDY_INFO: Record<string, { answers: string; contents: string; whe
   },
   needs: {
     answers: "Which features does each segment care about most, and which ad messages and tones will land with them?",
-    contents: "Focus groups in every segment rate each product feature from \"Doesn't care\" to \"Must have\" (every sensor, chip, form, battery, display, materials, water resistance and privacy), plus interest in a premium app plan, the ad claims and campaign tones each segment responds to, and a one-line ideal product for each segment. Results stay valid all game unless a market event changes buyers' tastes.",
+    contents: "Focus groups in every segment rate each product feature from \"Doesn't care\" to \"Must have\" (every sensor, chip, form, battery, display, materials, water resistance and privacy), plus interest in a premium app plan, and the ad claims and campaign tones each segment responds to. Results stay valid all game unless a market event changes buyers' tastes.",
     when: "Before you brief a product (Practice, or Round 3 for a third product), and when choosing ad claims.",
     concept: "Customer needs and product-market fit: designing what a target segment values, not everything.",
   },
@@ -130,29 +131,34 @@ export const STUDY_INFO: Record<string, { answers: string; contents: string; whe
     contents: "How well Digital & social, Search and Traditional media reach each segment (1.0 = average), with notes on how to use it. Where buyers shop is in the Channel partner survey.",
     when: "Before Round 1, when you split your consumer ad dollars across media.",
     concept: "Media planning: advertise where your target buyers will see it.",
+    beyondFree: "After you spend, the Promotion results report on the Results tab shows what each medium bought for your own products. This study shows every medium's reach in every segment before you spend, including media and segments you haven't tried.",
   },
   awareness: {
     answers: "How many buyers know each of your products after last round?",
     contents: "Awareness of each of your products in each region and segment.",
     when: "From Round 2, to check whether promotion is working and where to spend more or less.",
     concept: "The awareness stage of the purchase funnel and advertising carry-over.",
+    beyondFree: "The Results tab already shows each product's awareness in each segment and region, counting buyers who meet your brand at the shelf through trade promotion. This study shows awareness from consumer ads alone, the part that carries into the next round.",
   },
   satisfaction: {
     answers: "How happy are your buyers after they purchase?",
     contents: "Satisfaction for each of your products after last round, compared with the industry average. Fit, fair prices, honest ads and staying in stock all drive it.",
     when: "From Round 2, especially after a price change, a stockout or a flagged ad claim.",
     concept: "Customer satisfaction, loyalty and word of mouth.",
+    beyondFree: "The Results tab already shows each of your products' satisfaction. This study adds the industry average, so you can see how you compare.",
   },
   competitors: {
     answers: "What do rivals sell, at what price, and how much of each segment did they win?",
     contents: "Every firm's products, tiers and prices by region, each firm's share of units by segment, and estimated promotion spending.",
     when: "From Round 2 (after rivals have launched), before repositioning or changing price.",
     concept: "Competitive analysis and positioning against rivals.",
+    beyondFree: "The Market tab already shows every firm's share. This study adds rivals' products, their prices in each region and their estimated promotion spending.",
   },
   partners: {
     answers: "Where do your target buyers shop in each region, which partners reach them, and how hard will each type of partner push your brand?",
     contents: "Where each segment shops in each region; how many buyers each channel reaches there; each partner type's willingness to push when you invest in trade promotion; which firms are already on each partner's shelf; your leverage with each partner and units to the next margin cut; and what a $100 sale pays you in each channel.",
     when: "Before Round 1, when you choose channels and split promotion between consumer ads and trade promotion, and again when you enter a new region.",
     concept: "Channel strategy and push vs. pull: partners are customers too.",
+    beyondFree: "The Learn tab says roughly where each segment shops. This study adds the shares in each region, each partner type's reach and willingness to push, who is already on each shelf, and your leverage.",
   },
 };

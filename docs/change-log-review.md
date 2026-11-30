@@ -331,9 +331,18 @@ Source: /mnt/project-files/Reference/ChatGPT_Review_Fixes_and_Enhancements_Nov28
 - [P2] [QUEUED] (V6 finding C1) Creative grades take effect at different times if teams are graded on either side of a deadline; reruns pick up later grades. Fixed: a milestone's grades apply to all teams together once all turned-in work is graded; class page warns about ungraded work; reruns keep the original effects. **Built in PR 34.**
 - [P2] (Victor, Nov 29; V6 finding C2) Creative work not turned in counts as 1 out of 5, like an assignment not handed in. **Built in PR 34.**
 - [DONE] V3 demand checks: no change needed. V6 claims: no end-game loophole; the penalty is mild, so leave it for 1.0.
+
 - [P3] [DONE] (Victor, Nov 29; PR 33 check) Try-it mode: the bottom save bar says "All changes saved" though the banner says nothing is saved. Now shows "Try-it mode: changes clear on reload". **Built in PR 36 (Victor said go Nov 30).**
 - [P3] [DONE] (Victor, Nov 29; PR 33 check) Guest view: the top-right label says "Instructor viewing <team>" for the guest. Now shows "Guest viewing <team>" (you still see "Instructor viewing"). **Built in PR 36.**
 - [P3] [DONE] (Victor, Nov 29; PR 34 check) Learn: each instructor box reads "Instructor only." followed by a sentence starting lowercase. The first letter is now capitalized. **Built in PR 36.**
 - [DECIDED] (Victor, Nov 29) AI rivals and showcase teams keep planning production from last round's demand without seasons, so they run short at the Round 4 and Final peaks. No change: stockouts at peaks are realistic and a lesson for students, who are told about the peaks and can catch rivals' lost buyers.
 - [P3] [DONE] (Nov 29, sell-out check) Final round supply table shows "0 left in stock" because end-of-game clearance empties stock first. In the Final the column is now "Cleared at end of game" with the units cleared; the debrief's leftover column counts them too. Older Final results show 0 until rerun or rebuilt. **Built in PR 36.**
 - [P3] [NO CHANGE] (Nov 29, sell-out check) Showcase: one team overbuilds in the Final so colleagues can see the end-of-game clearance line. Not needed: on current rules Evergreen Health already ends the Final with about 900 unsold units (Europe and Asia-Pacific), so the clearance line shows. Showcase teams left alone, per Victor's Nov 29 decision.
+
+## Nov 30: Calibration check (V3 to V6). Report: /mnt/project-files/Heart Race/Calibration_Report_Nov30.md
+
+- [DONE] V3 demand, V4 money and grades, V6 claims and creative: reran on main after PR 35, all still pass. No change.
+- [P2] (Victor, Nov 30; V5) Remove "Ideal product, in one line" from Customer needs: it handed teams the answer without weighing costs. **Built in PR 37.**
+- [P2] (Victor, Nov 30; V5) Media choice barely mattered (Media preferences study worth about 0). Doubled the gaps between media reach in each segment; matching media to segments is now worth about 1.4 season points. Fairness recheck: styles still win about 30/45/25. **Built in PR 37.**
+- [P3] (Victor, Nov 30; V5) Research tab: Media, Awareness, Satisfaction, Competitor benchmark and Channel partner survey each say what they add beyond the free reports. **Built in PR 37.**
+- [P3] (Victor, Nov 30; V4) Each processed round records the rules version ("1.0"), shown on the class page and in the scores export. **Built in PR 37.**

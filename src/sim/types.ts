@@ -272,6 +272,8 @@ export interface FirmReport {
 
 export interface RoundResult {
   round: number;
+  /** Rules version the round was processed with (missing in results from before Nov 30 2026). */
+  rulesVersion?: string;
   /** Creative quality effect each team had this round (stored so a rerun uses the same; missing in older results). */
   creativeBoost?: Record<string, number>;
   state: GameState;

@@ -333,6 +333,12 @@ export const MARKETING_BUDGET = {
 // Research studies (paid from the marketing budget, delivered right away)
 // ---------------------------------------------------------------------------
 
+/**
+ * Version of the game rules. Raise it whenever a change alters how rounds are scored or how the market behaves,
+ * so each stored round records which rules it ran on (shown on the class page and in the scores export).
+ */
+export const RULES_VERSION = "1.0";
+
 export const STUDIES = {
   survey: { name: "Market survey (free in practice round)", cost: 0, practiceOnly: true },
   needs: { name: "Customer needs", cost: 40_000 },

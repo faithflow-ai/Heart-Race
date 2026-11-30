@@ -96,11 +96,6 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
               ];
             }),
           },
-          {
-            title: "Ideal product, in one line (the top choice in each area, ignoring cost)",
-            columns: ["Segment", "Ideal product"],
-            rows: SEGMENTS.map((s) => [s.name, idealLine(s.id)]),
-          },
         ],
       };
     case "potential":
@@ -302,24 +297,4 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
   }
   void segName;
   return { study, title, intro: "", tables: [] };
-}
-
-/** One line naming the top choice in each design area for a segment. */
-function idealLine(seg: SegmentId): string {
-  const w = SEGMENT_PROFILES[seg].wants;
-  const top = <K extends string>(o: Record<K, number>) => (Object.keys(o) as K[]).sort((a, b) => o[b] - o[a])[0];
-  const opt = (area: keyof typeof COMPONENTS, k: string) => (COMPONENTS[area].options as Record<string, { name: string }>)[k].name;
-  const sensors = (Object.keys(w.sensors) as (keyof typeof SENSORS)[]).filter((k) => w.sensors[k] >= 0.7).map((k) => SENSORS[k].name);
-  const parts = [
-    opt("form", top(w.form)),
-    `${opt("display", top(w.display)).toLowerCase()} display`,
-    `${opt("battery", top(w.battery))} battery`,
-    opt("material", top(w.material)).toLowerCase(),
-    opt("water", top(w.water)).toLowerCase(),
-    top(w.privacy) === "medical" ? "medical-grade privacy" : "standard privacy",
-    `${opt("chip", top(w.chip)).toLowerCase()} chip`,
-    sensors.length ? `sensors: ${sensors.join(", ")}` : "",
-    w.subscription >= 0.6 ? "premium app plan valued" : w.subscription < 0.2 ? "no app fee" : "",
-  ].filter(Boolean);
-  return parts.join(", ") + ".";
 }
