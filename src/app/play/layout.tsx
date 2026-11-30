@@ -32,7 +32,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <>
       <TopBar
         home="/play"
-        who={team ? (team.viewAs ? `Instructor viewing ${team.firm.name}` : `${team.user.name} · ${team.firm.name}`) : ""}
+        who={team ? (team.viewAs ? `${team.guest ? "Guest" : "Instructor"} viewing ${team.firm.name}` : `${team.user.name} · ${team.firm.name}`) : ""}
         links={[
           { href: "/play/start", label: "Start here", highlight: startLeft > 0, badge: startLeft > 0 ? `${startDone}/${START_STEPS.length}` : undefined },
           { href: "/play", label: "Home", exact: true },

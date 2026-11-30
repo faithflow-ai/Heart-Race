@@ -31,7 +31,7 @@ export function Markdown({ text, notes = false }: { text: string; notes?: boolea
   blocks.forEach((b, i) => {
     const lines = b.split("\n");
     if (lines.every((l) => l.startsWith(">"))) {
-      if (notes) out.push(<div key={i} className="notice info small"><b>Instructor only. </b><Markdown text={lines.map((l) => l.replace(/^> ?/, "")).join("\n").replace(/^Instructor note:\s*/i, "")} /></div>);
+      if (notes) out.push(<div key={i} className="notice info small"><b>Instructor only. </b><Markdown text={lines.map((l) => l.replace(/^> ?/, "")).join("\n").replace(/^Instructor note:\s*/i, "").replace(/^[a-z]/, (c) => c.toUpperCase())} /></div>);
       return;
     }
     const rows: ReactNode[] = [];

@@ -180,7 +180,8 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function SaveState() {
-  const { save, saveError, lastSaved } = useTeam();
+  const { team, save, saveError, lastSaved } = useTeam();
+  if (team?.tryIt) return <span className="savestate">Try-it mode: changes clear on reload</span>;
   if (save === "error") return <span className="savestate" style={{ color: "var(--bad)" }}>Not saved: {saveError}</span>;
   if (save === "saving" || save === "pending") return <span className="savestate">Saving…</span>;
   return <span className="savestate">{lastSaved ? `All changes saved ${lastSaved.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "All changes saved"}</span>;

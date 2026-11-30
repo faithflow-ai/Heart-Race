@@ -123,7 +123,7 @@ export function debriefRound(res: RoundResult, prev: RoundResult | null, firms: 
       demand: sum(s.map((x) => ownDemand(x))),
       sold: sum(s.map((x) => x.sold)),
       lost: sum(s.map((x) => x.lost)),
-      leftover: sum(s.map((x) => x.endInventory)),
+      leftover: sum(s.map((x) => x.endInventory + (x.clearedAtEnd ?? 0))),
       accuracy: s.length ? res.reports[f.id].forecastAccuracy : null,
     };
   });
@@ -151,7 +151,7 @@ export function debriefRound(res: RoundResult, prev: RoundResult | null, firms: 
   const stockout = [...supply].sort((a, b) => b.lost - a.lost)[0];
   if (stockout && stockout.lost >= 500) moments.push(`${nm(firms, stockout.id)} ran out of stock and missed about ${Math.round(stockout.lost).toLocaleString()} sales buyers wanted.`);
   const overstock = [...supply].sort((a, b) => b.leftover - a.leftover)[0];
-  if (overstock && overstock.leftover >= 1000) moments.push(`${nm(firms, overstock.id)} ended the round with ${Math.round(overstock.leftover).toLocaleString()} unsold units in its warehouses.`);
+  if (overstock && overstock.leftover >= 1000) moments.push(res.round === ROUNDS.final ? `${nm(firms, overstock.id)} ended the game with ${Math.round(overstock.leftover).toLocaleString()} unsold units, cleared at a discount.` : `${nm(firms, overstock.id)} ended the round with ${Math.round(overstock.leftover).toLocaleString()} unsold units in its warehouses.`);
   const acc = supply.filter((x) => x.accuracy !== null && x.forecast > 0).sort((a, b) => b.accuracy! - a.accuracy!)[0];
   if (acc) moments.push(`Closest sales forecast: ${nm(firms, acc.id)}, at ${pctTxt(acc.accuracy!)} accuracy.`);
   const margin = live.map((f) => ({ id: f.id, m: res.reports[f.id].pnl.revenue > 0 ? res.reports[f.id].pnl.operatingProfit / res.reports[f.id].pnl.revenue : -1 })).sort((a, b) => b.m - a.m)[0];
