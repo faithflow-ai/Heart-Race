@@ -175,6 +175,14 @@ function Decide() {
           <h1 style={{ margin: 0 }}>{idx + 1}. {current.label}</h1>
         </div>
         {over && <div className="notice info">The game is over. These are the team&apos;s Final round decisions, read-only. Earlier rounds are on <a href="/play/history">Past decisions</a>.</div>}
+        {t.processed.length > 0 && (
+          <p className="small muted past-rounds">
+            <b>Past decisions by round:</b>{" "}
+            {t.processed.map((p, i) => (
+              <span key={p.round}>{i > 0 && " · "}<a href={`/play/history?round=${p.round}`}>{ROUNDS.names[p.round]}</a></span>
+            ))}
+          </p>
+        )}
         {current.locked ? (
           <div className="panel">
             <p><b>This step opens in {current.opens}.</b> You can read what it covers below and plan ahead.</p>
