@@ -179,7 +179,7 @@ export function ReportView({ round, report, score, leaderboard, names, proforma,
           <div className="panel">
             <h2 style={{ marginTop: 0 }} id="supply">Supply: forecast, production and sales</h2>
             <table>
-              <thead><tr><th>Product</th><th>Region</th><th className="num">Forecast</th><th className="num">Produced</th><th className="num">Demand</th><th className="num">Sold</th><th className="num">Unserved (out of stock)</th><th className="num">Left in stock</th></tr></thead>
+              <thead><tr><th>Product</th><th>Region</th><th className="num">Forecast</th><th className="num">Produced</th><th className="num">Demand</th><th className="num">Sold</th><th className="num">Unserved (out of stock)</th><th className="num">{round === ROUNDS.final ? "Cleared at end of game" : "Left in stock"}</th></tr></thead>
               <tbody>
                 {r.supply.map((s, i) => (
                   <tr key={i}>
@@ -190,12 +190,12 @@ export function ReportView({ round, report, score, leaderboard, names, proforma,
                     <td className="num">{num(s.demand)}{(s.fromRivals ?? 0) > 0 && <div className="small muted">incl. {num(s.fromRivals ?? 0)} from rivals&apos; stockouts</div>}</td>
                     <td className="num">{num(s.sold)}</td>
                     <td className="num">{num(s.lost)}</td>
-                    <td className="num">{num(s.endInventory)}</td>
+                    <td className="num">{num(s.endInventory + (s.clearedAtEnd ?? 0))}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="small muted">Demand is how many buyers chose your product, even if you didn&apos;t have enough to sell them. Forecast accuracy compares your forecast with demand, not with what you sold, so making too few units doesn&apos;t make a forecast look right. Bigger markets count more in the average, and a region with a forecast of 0 and no buyers counts as correct.{r.supply.some((s) => (s.fromRivals ?? 0) > 0) ? " Buyers who came over when a rival ran out of stock are included in demand and sales here, but left out of forecast accuracy, since nobody can predict a rival's stockout." : ""}</p>
+            <p className="small muted">Demand is how many buyers chose your product, even if you didn&apos;t have enough to sell them. Forecast accuracy compares your forecast with demand, not with what you sold, so making too few units doesn&apos;t make a forecast look right. Bigger markets count more in the average, and a region with a forecast of 0 and no buyers counts as correct.{round === ROUNDS.final ? " The game ends after this round, so any units left in stock were cleared at a discount; the profit and loss shows the loss on them." : ""}{r.supply.some((s) => (s.fromRivals ?? 0) > 0) ? " Buyers who came over when a rival ran out of stock are included in demand and sales here, but left out of forecast accuracy, since nobody can predict a rival's stockout." : ""}</p>
           </div>
 
           <div className="grid2">
