@@ -6,7 +6,7 @@ import { Empty } from "@/components/Empty";
 import type { ClassRow as G } from "@/lib/game";
 
 /** The class list arrives with the page (server-rendered), so it shows at once, even before scripts load. */
-export function AdminHome({ initialGames, initialGuest }: { initialGames: G[]; initialGuest: boolean }) {
+export function AdminHome({ initialGames, initialGuest, viewAsEnded }: { initialGames: G[]; initialGuest: boolean; viewAsEnded?: boolean }) {
   const [games, setGames] = useState<G[] | null>(initialGames);
   const [name, setName] = useState("MKT 475 Spring 2027");
   const [teams, setTeams] = useState(6);
@@ -72,6 +72,7 @@ export function AdminHome({ initialGames, initialGuest }: { initialGames: G[]; i
     <>
       <h1 style={{ marginBottom: 2 }}>Your classes</h1>
       <p className="muted" style={{ marginTop: 0 }}>Heart Race: the MKT 475 Marketing Capstone simulation. Student teams run smart health wearables companies and compete with each other and AI rivals.</p>
+      {viewAsEnded && <div className="notice info">Your &quot;View as student&quot; visit had ended (it lasts 8 hours, and ends early if that class was deleted), so you&apos;re back on your classes. Open a class and click <b>View as student</b> next to a team to look again.</div>}
       <div className="panel">
         {!games && <p className="muted">Loading…</p>}
         {games && !games.length && !guest && <Empty title="No classes yet">Create a class below, or make a demo class to click through a game that is already under way.</Empty>}
