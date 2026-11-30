@@ -78,6 +78,11 @@ function Shell({ children }: { children: React.ReactNode }) {
       )}
       <div className="page">
         {error && !team && <div className="notice bad">{error}</div>}
+        {team?.guest && team.viewAs && (path === "/play/results" || path === "/play/decide") && (
+          <div className="notice info guest-explore">
+            <b>You&apos;re in guest view.</b> Use the menus at the top to explore: Decisions, Results, Market, Research, Learn and more (under <b>More</b>: past decisions and the change log). Nothing you click changes anything.
+          </div>
+        )}
         {team?.viewAs && <Suspense fallback={null}><AboutScreen team={team} /></Suspense>}
         {team ? children : !error && <p className="muted">Loading…</p>}
       </div>

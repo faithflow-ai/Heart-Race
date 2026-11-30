@@ -346,3 +346,9 @@ Source: /mnt/project-files/Reference/ChatGPT_Review_Fixes_and_Enhancements_Nov28
 - [P2] (Victor, Nov 30; V5) Media choice barely mattered (Media preferences study worth about 0). Doubled the gaps between media reach in each segment; matching media to segments is now worth about 1.4 season points. Fairness recheck: styles still win about 30/45/25. **Built in PR 37.**
 - [P3] (Victor, Nov 30; V5) Research tab: Media, Awareness, Satisfaction, Competitor benchmark and Channel partner survey each say what they add beyond the free reports. **Built in PR 37.**
 - [P3] (Victor, Nov 30; V4) Each processed round records the rules version ("1.0"), shown on the class page and in the scores export. **Built in PR 37.**
+
+## Nov 30: Guest landing in View as student
+
+- [P2] (Victor, Nov 30) Guests clicking View as student landed on Home, which only says the game is over. Guests now land on Results in the finished showcase class and on Decisions in the class in progress. You (the instructor) still land on Home. **Built in PR 39.**
+- [P3] (Victor, Nov 30) Guests see a short note on those two pages: "You're in guest view. Use the menus at the top to explore: Decisions, Results, Market, Research, Learn and more (under More: past decisions and the change log). Nothing you click changes anything." **Built in PR 39.**
+- [P3] (Victor, Nov 30) Guests couldn't find earlier rounds' decisions (they live on Past decisions, under More). The Decisions page now has a "Past decisions by round" line with a link per closed round (Practice, Round 1, ...), for students, guests and you. **Built in PR 39.**
