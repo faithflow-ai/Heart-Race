@@ -88,6 +88,7 @@ export default function ResearchPage() {
                       <details className="small">
                         <summary className="muted">More about this study</summary>
                         <p style={{ margin: "4px 0" }}><b>What&apos;s in it:</b> {STUDY_INFO[s].contents}</p>
+                        {STUDY_INFO[s].beyondFree && <p style={{ margin: "4px 0" }}><b>Beyond the free reports:</b> {STUDY_INFO[s].beyondFree}</p>}
                         {STUDY_METHODS[s] && (
                           <>
                             <p style={{ margin: "4px 0" }}><b>What was measured:</b> {STUDY_METHODS[s].measured}</p>

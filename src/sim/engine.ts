@@ -21,6 +21,7 @@ import {
   type RegionId,
   type ScoreKey,
   type SegmentId,
+  RULES_VERSION,
 } from "./config";
 import { AWARENESS, CAMPAIGN, CHANNEL_PUSH, DEMAND_MODEL, REGION_PROFILES, SATISFACTION, SEGMENT_PROFILES, TRADE_PROMO } from "./market";
 import { cellPromo, claimIsTrue, emptyMedia, normalizeDecision, quote, regionIds, specProblems, unitCostAt } from "./product";
@@ -987,7 +988,7 @@ export function processRound(input: ProcessInput): RoundResult {
   const rival = ev.rival && rivalRows.length
     ? { name: EVENT_RULES.rival.brand, segment: ev.rival.segment, units: Math.round(rivalRows.reduce((a, x) => a + x.units, 0)), demand: Math.round(rivalRows.reduce((a, x) => a + x.demandUnits, 0)), byRegion: Object.fromEntries(regionIds.map((r) => [r, Math.round(rivalRows.filter((x) => x.region === r).reduce((a, x) => a + x.units, 0))])) as Partial<Record<RegionId, number>> }
     : undefined;
-  return { round, state, reports, scores, market: { demand, unitsByFirmSegment, pricesByFirm, ...(rival ? { rival } : {}) }, decisions };
+  return { round, rulesVersion: RULES_VERSION, state, reports, scores, market: { demand, unitsByFirmSegment, pricesByFirm, ...(rival ? { rival } : {}) }, decisions };
 }
 
 /** Buyers who chose this product before the team's own supply limit, not counting buyers who came over from a rival's stockout. */

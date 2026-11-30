@@ -125,7 +125,7 @@ export async function latestResult(g: GameRow) {
 }
 
 export async function processedRounds(gameId: string) {
-  return (await q<{ round: number; processed_at: string; run_count: number }>("select round, processed_at, run_count from results where game_id = $1 order by round", [gameId])).map((r) => ({ ...r, round: Number(r.round) }));
+  return (await q<{ round: number; processed_at: string; run_count: number; rules_version: string | null }>("select round, processed_at, run_count, data->>'rulesVersion' as rules_version from results where game_id = $1 order by round", [gameId])).map((r) => ({ ...r, round: Number(r.round) }));
 }
 
 // ---------------------------------------------------------------------------

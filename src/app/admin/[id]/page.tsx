@@ -32,7 +32,7 @@ interface Overview {
     settings: { scorecardWeights: Record<string, number>; marketingBudget: { earnedBase: number; earnedRevenueShare: number; earnedFloor: number; earnedCapGrowth: number }; events?: Partial<Record<EventId, number | null>> };
   };
   firms: Firm[];
-  rounds: { round: number; processed_at: string; run_count: number }[];
+  rounds: { round: number; processed_at: string; run_count: number; rules_version?: string | null }[];
   flagged: { firm: string; title: string; detail: string }[];
   creativePending?: { title: string; teams: string[] }[];
   demo: { password: string; students: { name: string; email: string; team: string | null }[] } | null;
@@ -156,7 +156,7 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
           <h3>Processed rounds</h3>
           {!o.rounds.length && <p className="muted small">None yet.</p>}
           {o.rounds.map((r) => (
-            <div key={r.round} className="small">{ROUNDS.names[r.round]}: {fmtTime(r.processed_at, g.timezone)}{r.run_count > 1 ? ` (re-run ${r.run_count - 1}×)` : ""}</div>
+            <div key={r.round} className="small">{ROUNDS.names[r.round]}: {fmtTime(r.processed_at, g.timezone)}{r.run_count > 1 ? ` (re-run ${r.run_count - 1}×)` : ""} · rules {r.rules_version ?? "before 1.0"}</div>
           ))}
         </div>
       </div>

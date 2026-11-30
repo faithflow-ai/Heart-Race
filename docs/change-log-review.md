@@ -331,3 +331,11 @@ Source: /mnt/project-files/Reference/ChatGPT_Review_Fixes_and_Enhancements_Nov28
 - [P2] [QUEUED] (V6 finding C1) Creative grades take effect at different times if teams are graded on either side of a deadline; reruns pick up later grades. Fixed: a milestone's grades apply to all teams together once all turned-in work is graded; class page warns about ungraded work; reruns keep the original effects. **Built in PR 33.**
 - [P2] (Victor, Nov 29; V6 finding C2) Creative work not turned in counts as 1 out of 5, like an assignment not handed in. **Built in PR 33.**
 - [DONE] V3 demand checks: no change needed. V6 claims: no end-game loophole; the penalty is mild, so leave it for 1.0.
+
+## Nov 30: Calibration check (V3 to V6). Report: /mnt/project-files/Heart Race/Calibration_Report_Nov30.md
+
+- [DONE] V3 demand, V4 money and grades, V6 claims and creative: reran on main after PR 35, all still pass. No change.
+- [P2] (Victor, Nov 30; V5) Remove "Ideal product, in one line" from Customer needs: it handed teams the answer without weighing costs. **Built in PR 37.**
+- [P2] (Victor, Nov 30; V5) Media choice barely mattered (Media preferences study worth about 0). Doubled the gaps between media reach in each segment; matching media to segments is now worth about 1.4 season points. Fairness recheck: styles still win about 30/45/25. **Built in PR 37.**
+- [P3] (Victor, Nov 30; V5) Research tab: Media, Awareness, Satisfaction, Competitor benchmark and Channel partner survey each say what they add beyond the free reports. **Built in PR 37.**
+- [P3] (Victor, Nov 30; V4) Each processed round records the rules version ("1.0"), shown on the class page and in the scores export. **Built in PR 37.**

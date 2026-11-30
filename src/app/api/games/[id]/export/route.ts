@@ -19,14 +19,14 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ id: stri
   const slug = g.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
 
   if (type === "scores") {
-    const rows: (string | number | null)[][] = [["team", "is_ai", "round", "total_score", "rank", "market", "customer", "financial", "channel", "goals", "operating_profit", "revenue", "carried_forward"]];
+    const rows: (string | number | null)[][] = [["team", "is_ai", "round", "total_score", "rank", "market", "customer", "financial", "channel", "goals", "operating_profit", "revenue", "carried_forward", "rules_version"]];
     for (const res of results) {
       if (!res || res.round < 1) continue;
       for (const f of firms) {
         const s = res.scores[f.id];
         const rep = res.reports[f.id];
         if (!s) continue;
-        rows.push([f.name, f.is_ai ? "yes" : "no", ROUNDS.names[res.round], s.total, s.rank, s.points.market, s.points.customer, s.points.financial, s.points.channel, s.points.goals, rep.pnl.operatingProfit, rep.pnl.revenue, rep.carriedForward ? "yes" : "no"]);
+        rows.push([f.name, f.is_ai ? "yes" : "no", ROUNDS.names[res.round], s.total, s.rank, s.points.market, s.points.customer, s.points.financial, s.points.channel, s.points.goals, rep.pnl.operatingProfit, rep.pnl.revenue, rep.carriedForward ? "yes" : "no", res.rulesVersion ?? "before 1.0"]);
       }
     }
     return csv(`${slug}-scores-by-round.csv`, rows);
