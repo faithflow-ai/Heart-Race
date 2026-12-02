@@ -205,7 +205,7 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
                 <td className="num" style={{ whiteSpace: "nowrap" }}>
                   <a href={`/admin/${id}/firm/${f.id}`}>Decisions &amp; results</a>
                   {" · "}
-                  <a href="#" onClick={async (e) => { e.preventDefault(); await api(`/api/games/${id}/viewas`, { body: { firmId: f.id } }); window.location.href = o.guest ? (over ? "/play/results" : "/play/decide") : "/play"; }}>View as student</a>
+                  <a href="#" onClick={async (e) => { e.preventDefault(); await api(`/api/games/${id}/viewas`, { body: { firmId: f.id } }); window.location.href = over ? "/play/results" : "/play/decide"; }}>View as student</a>
                 </td>
               </tr>
             ))}
