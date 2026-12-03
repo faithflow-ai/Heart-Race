@@ -137,7 +137,7 @@ function summarize(title: string, rows: Out[], key: "arch" | "media", games: num
   }
   console.log("  wins under other yardsticks: " + Object.entries(groups).map(([g, os]) => `${g} profit-only ${(100 * os.filter((o) => o.profitRank === 1).length / games).toFixed(0)}%, alt-market ${(100 * os.filter((o) => o.altRank === 1).length / games).toFixed(0)}%`).join("; "));
   { const w = rows.filter((o) => o.seasonRank === 1); const pc = (f: (o: Out) => boolean) => (100 * w.filter(f).length / Math.max(1, w.length)).toFixed(0);
-    console.log(`  WINNER CHECK: winner #1 in total units ${pc((o) => o.unitsRank === 1)}%, top3 units ${pc((o) => o.unitsRank <= 3)}%; #1 profit ${pc((o) => o.profitRank === 1)}%, top3 profit ${pc((o) => o.profitRank <= 3)}%; top3 in both ${pc((o) => o.unitsRank <= 3 && o.profitRank <= 3)}%`); }
+    console.log(`  WINNER CHECK: winner #1 in total units ${pc((o) => o.unitsRank === 1)}%, top3 units ${pc((o) => o.unitsRank <= 3)}%; #1 profit ${pc((o) => o.profitRank === 1)}%, top3 profit ${pc((o) => o.profitRank <= 3)}%; top3 in both ${pc((o) => o.unitsRank <= 3 && o.profitRank <= 3)}%; winner with a season loss ${pc((o) => o.profit < 0)}%; avg winner profit M ${(w.reduce((a, o) => a + o.profit, 0) / Math.max(1, w.length) / 1e6).toFixed(1)}`); }
   const sp = rows.filter((o) => o.spec);
   if (sp.length) { const by: Record<string, Out[]> = {}; for (const o of sp) (by[o.spec!] ??= []).push(o); console.log("  specialist by segment: " + Object.entries(by).map(([k, os]) => `${k} win ${os.filter((o) => o.seasonRank === 1).length}/${os.length} avgRank ${(os.reduce((a, o) => a + o.seasonRank, 0) / os.length).toFixed(1)}`).join("; ")); }
   const trailing = rows.filter((o) => o.rankR3 >= 6), rec = trailing.filter((o) => o.seasonRank <= 3);
