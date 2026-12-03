@@ -1,5 +1,5 @@
 "use client";
-import { CHANNELS, REGIONS, ROUNDS, SCORECARD_WEIGHTS, SEGMENTS, type ScoreKey, type SegmentId } from "@/sim/config";
+import { CHANNELS, REGIONS, ROUNDS, SCORECARD_WEIGHTS_1_0, SEGMENTS, type ScoreKey, type SegmentId } from "@/sim/config";
 import type { FirmReport, ScoreBreakdown } from "@/sim/types";
 import { money, num, pct } from "./client";
 import { TeamBadge, teamColor } from "./team";
@@ -47,7 +47,7 @@ export function ReportView({ round, report, score, leaderboard, names, proforma,
                 {(Object.keys(SCORE_LABELS) as ScoreKey[]).map((k) => (
                   <tr key={k}>
                     <td>{SCORE_LABELS[k]}</td>
-                    <td className="num">{Math.round(SCORECARD_WEIGHTS[k] * 100)}%</td>
+                    <td className="num">{Math.round((score.weights ?? SCORECARD_WEIGHTS_1_0)[k] * 100)}%</td>
                     <td className="num">{score.points[k].toFixed(0)}</td>
                     <td><div className="bar"><div style={{ width: `${score.points[k]}%` }} /></div></td>
                   </tr>
@@ -55,6 +55,11 @@ export function ReportView({ round, report, score, leaderboard, names, proforma,
               </tbody>
             </table>
             <p className="small muted">Points compare you with the best firm this round (100 = best). Total = sum of weight × points.</p>
+            {score.reach !== undefined && score.targetShare !== undefined && (
+              <p className="small muted">
+                Market: your share in your target boxes was {(score.targetShare * 100).toFixed(1)}%. Those boxes hold {((score.reachBuyers ?? 0) * 100).toFixed(0)}% of all buyers, so the share counts × {score.reach.toFixed(2)} (reach factor). Targeting more of the market raises the factor but makes share harder to win.
+              </p>
+            )}
           </div>
           {leaderboard && (
             <div className="panel">

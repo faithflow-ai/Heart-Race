@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { aiDecide } from "../src/sim/ai";
 import { makeAiFirms, runRound } from "../src/sim/run";
 import { cellKey } from "../src/sim/cells";
+import { MARKET_REACH_POWER } from "../src/sim/config";
 import { ENTRANT_ID, marketView } from "../src/lib/market";
 import type { FirmDecision, RoundResult } from "../src/sim/types";
 import { checkOp } from "../src/lib/validate";
@@ -23,6 +24,16 @@ function play(upTo: number, tweak: (d: FirmDecision, round: number) => void, see
 }
 
 /** The share a firm won in one segment and region, straight from the reports. */
+/** Market = buyer-weighted share in the target cells x reach factor (buyers in those cells / all buyers) ^ 0.4. */
+function expectMarket(res: RoundResult, id: string, ws: number, w: number) {
+  const all = Object.values(res.market.demand).reduce((a, byR) => a + Object.values(byR).reduce((x, y) => x + y, 0), 0);
+  const sc = res.scores[id];
+  expect(sc.targetShare!).toBeCloseTo(ws / w, 6);
+  expect(sc.reachBuyers!).toBeCloseTo(w / all, 6);
+  expect(sc.raw.market).toBeCloseTo((ws / w) * Math.pow(w / all, MARKET_REACH_POWER), 6);
+  expect(sc.reach!).toBeLessThan(1);
+}
+
 function shareIn(res: RoundResult, id: string, s: string, r: string) {
   let mine = 0, all = 0;
   for (const [fid, rep] of Object.entries(res.reports))
@@ -45,7 +56,8 @@ describe("Target cells", () => {
     const res = g.out[1];
     const sc = res.scores[g.id];
     const [s, r] = cells[0].split("_");
-    expect(sc.raw.market).toBeCloseTo(shareIn(res, g.id, s, r), 6);
+    expect(sc.targetShare!).toBeCloseTo(shareIn(res, g.id, s, r), 6);
+    expect(sc.raw.market).toBeCloseTo(sc.targetShare! * sc.reach!, 9);
     expect(sc.cellShare?.[cells[0]]).toBeCloseTo(shareIn(res, g.id, s, r), 6);
   });
 
@@ -66,7 +78,7 @@ describe("Target cells", () => {
       w += b;
       ws += b * shareIn(res, g.id, s, r);
     }
-    expect(res.scores[g.id].raw.market).toBeCloseTo(ws / w, 6);
+    expectMarket(res, g.id, ws, w);
   });
 
   it("keeps older decisions (no ticked cells) on target segments x target regions", () => {
@@ -81,7 +93,7 @@ describe("Target cells", () => {
         w += res.market.demand[s][r];
         ws += res.market.demand[s][r] * shareIn(res, g.id, s, r);
       }
-    expect(res.scores[g.id].raw.market).toBeCloseTo(ws / w, 6);
+    expectMarket(res, g.id, ws, w);
   });
 
   it("writes one share goal row per ticked cell", () => {
@@ -137,5 +149,15 @@ describe("Market view", () => {
     expect(all?.units).toBe(rv.units);
     const byReg = Object.values(rv.byRegion ?? {}).reduce((a, b) => a + (b ?? 0), 0);
     expect(Math.abs(byReg - rv.units)).toBeLessThanOrEqual(4);
+  });
+});
+
+describe("Scorecard rules 1.1", () => {
+  it("uses the new default weights and records them on each score", () => {
+    const g = play(1, () => {});
+    const sc = g.out[1].scores[g.id];
+    expect(sc.weights).toEqual({ market: 0.3, customer: 0.15, financial: 0.3, channel: 0.15, goals: 0.1 });
+    const total = (Object.keys(sc.weights!) as (keyof typeof sc.weights)[]).reduce((a, k) => a + sc.weights![k] * sc.points[k], 0);
+    expect(sc.total).toBeCloseTo(total, 0);
   });
 });

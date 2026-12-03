@@ -337,7 +337,7 @@ export const MARKETING_BUDGET = {
  * Version of the game rules. Raise it whenever a change alters how rounds are scored or how the market behaves,
  * so each stored round records which rules it ran on (shown on the class page and in the scores export).
  */
-export const RULES_VERSION = "1.0";
+export const RULES_VERSION = "1.1";
 
 export const STUDIES = {
   survey: { name: "Market survey (free in practice round)", cost: 0, practiceOnly: true },
@@ -385,14 +385,23 @@ export const UNLOCKS: Record<string, number> = {
 // Scorecard
 // ---------------------------------------------------------------------------
 
+// Victor, Dec 2 2026 (rules 1.1): Financial up to 30, Customer and Channel down to 15, so winners lead on profit too.
 export const SCORECARD_WEIGHTS = {
   market: 0.3,
-  customer: 0.2,
-  financial: 0.2,
-  channel: 0.2,
+  customer: 0.15,
+  financial: 0.3,
+  channel: 0.15,
   goals: 0.1,
 };
 export type ScoreKey = keyof typeof SCORECARD_WEIGHTS;
+/** The weights before rules 1.1. Used to show older stored rounds correctly, and to tell an untouched class from a custom one. */
+export const SCORECARD_WEIGHTS_1_0: Record<ScoreKey, number> = { market: 0.3, customer: 0.2, financial: 0.2, channel: 0.2, goals: 0.1 };
+/**
+ * Market reach factor (Victor, Dec 2 2026): share in the ticked cells is multiplied by
+ * (buyers in the ticked cells / all buyers) ^ this power, so serving a small slice earns a small Market score.
+ * One segment in every region keeps about 0.41 to 0.65, two segments about 0.69, everything 1.
+ */
+export const MARKET_REACH_POWER = 0.4;
 
 // ---------------------------------------------------------------------------
 // AI rivals

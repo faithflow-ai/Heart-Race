@@ -22,6 +22,7 @@ import {
   type ScoreKey,
   type SegmentId,
   RULES_VERSION,
+  MARKET_REACH_POWER,
 } from "./config";
 import { AWARENESS, CAMPAIGN, CHANNEL_PUSH, DEMAND_MODEL, REGION_PROFILES, SATISFACTION, SEGMENT_PROFILES, TRADE_PROMO } from "./market";
 import { cellPromo, claimIsTrue, emptyMedia, normalizeDecision, quote, regionIds, specProblems, unitCostAt } from "./product";
@@ -962,7 +963,7 @@ export function processRound(input: ProcessInput): RoundResult {
             })
           : segmentShareGoals(d).length || d.goals.share === null
           ? targetsOf(d).map((s) => ({ key: `share:${s}`, label: `Share of ${SEGMENTS.find((x) => x.id === s)?.name ?? s} (%)`, goal: d.goals.segmentShare[s] ?? null, actual: round1((sc.segShare?.[s] ?? 0) * 100) }))
-          : [{ key: "share", label: "Share of target segments (%)", goal: d.goals.share, actual: round1(sc.raw.market * 100) }]),
+          : [{ key: "share", label: "Share of target segments (%)", goal: d.goals.share, actual: round1((sc.targetShare ?? sc.raw.market) * 100) }]),
         { key: "revenue", label: "Revenue ($)", goal: d.goals.revenue, actual: pnl.revenue },
         { key: "margin", label: "Operating margin (%)", goal: d.goals.margin, actual: pnl.revenue > 0 ? round1((pnl.operatingProfit / pnl.revenue) * 100) : 0 },
         { key: "awareness", label: "Awareness in target segments (%)", goal: d.goals.awareness, actual: round1(targetAwareness(fs, d, round) * 100) },
@@ -1053,10 +1054,6 @@ export function firmSatisfaction(fs: FirmState, round: number): number {
   return live.reduce((a, p) => a + (fs.satisfaction[p.spec.id] ?? SATISFACTION.start), 0) / live.length;
 }
 
-/** Return on promotion is capped at this multiple, and needs at least this much promotion over 2 rounds to count. */
-const ROP_CAP = 8;
-const ROP_MIN_PROMO = 50_000;
-
 /** The partner margin that's normal for where these segments shop (base margins weighted by each segment's channel mix and size). */
 /** The best coverage a firm can reach for a segment in a region: every channel open, local partner, full stocking. */
 export function reachableCoverage(seg: SegmentId, region: RegionId): number {
@@ -1099,6 +1096,8 @@ function scoreRound(
   for (const x of rows) cellTotalSold[cellKey(x.segment, x.region)] = (cellTotalSold[cellKey(x.segment, x.region)] ?? 0) + x.units;
   const segSize: Record<string, number> = {};
   for (const s of segIds) segSize[s] = regionIds.reduce((a, r) => a + demand[s][r], 0);
+  const allBuyers = segIds.reduce((a, s) => a + segSize[s], 0);
+  const reachOf: Record<string, { targetShare: number; reach: number; reachBuyers: number }> = {};
 
   const raw: Record<string, Record<ScoreKey, number>> = {};
   for (const f of firms) {
@@ -1108,7 +1107,8 @@ function scoreRound(
     const targets = targetsOf(d);
     const myRows = rows.filter((x) => rowFirm.get(x) === f.id);
 
-    // Market: share of units sold in each target cell (one segment in one region), weighted by the cell's buyers.
+    // Market: share of units sold in each target cell (one segment in one region), weighted by the cell's buyers,
+    // times the reach factor (how much of the whole market those cells hold), so a small slice earns a small score.
     // A cell the team didn't target doesn't count. The segment total includes the market-event entrant.
     const cells = targetCellsOf(d, regionIds.filter((r) => fs.regions[r]));
     const segShare: Partial<Record<SegmentId, number>> = {};
@@ -1127,7 +1127,10 @@ function scoreRound(
       wshare += demand[c.segment][c.region] * cellShare[k];
       wsum += demand[c.segment][c.region];
     }
-    const market = wsum ? wshare / wsum : 0;
+    const targetShare = wsum ? wshare / wsum : 0;
+    const reachBuyers = allBuyers > 0 ? Math.min(1, wsum / allBuyers) : 0;
+    const reach = Math.pow(reachBuyers, MARKET_REACH_POWER);
+    const market = targetShare * reach;
 
     // Customer: best fit to each target segment, awareness and satisfaction.
     const live = Object.values(fs.products).filter((p) => !p.retired && p.launchRound <= state.round);
@@ -1175,7 +1178,7 @@ function scoreRound(
           return a + (blank(v) ? 0 : close(v as number, (cellShare[k] ?? 0) * 100));
         }, 0) / Math.max(1, cells.length)
       : legacyShare
-        ? close(g.share as number, market * 100)
+        ? close(g.share as number, targetShare * 100)
         : targets.reduce((a, s) => {
             const v = d.goals.segmentShare?.[s];
             return a + (blank(v) ? 0 : close(v as number, (segShare[s] ?? 0) * 100));
@@ -1193,17 +1196,7 @@ function scoreRound(
     raw[f.id] = { market, customer, financial: pnl.scoredProfit ?? pnl.operatingProfit, channel, goals };
     segShares[f.id] = segShare;
     cellShares[f.id] = cellShare;
-  }
-
-  // Return on promotion feeds the financial measure: gross margin per promotion dollar over this round and last,
-  // capped so that cutting promotion to almost nothing can't max it out.
-  const rop: Record<string, number> = {};
-  for (const f of firms) {
-    const p = reports[f.id].pnl;
-    const q = prevResult?.reports[f.id]?.pnl;
-    const promo = p.promotion + (q?.promotion ?? 0);
-    const margin = p.revenue - p.cogs + (q ? q.revenue - q.cogs : 0);
-    rop[f.id] = promo >= ROP_MIN_PROMO ? Math.max(0, Math.min(ROP_CAP, margin / promo)) : 0;
+    reachOf[f.id] = { targetShare, reach, reachBuyers };
   }
 
   const ids = firms.map((f) => f.id);
@@ -1228,7 +1221,8 @@ function scoreRound(
       const b = best(k);
       pts[k] = b > 0 ? (raw[id][k] / b) * 100 : 0;
     }
-    pts.financial = 0.7 * vsBest(profit, id, FINANCE.lossPointsFloor) + 0.3 * vsBest(rop, id);
+    // Financial is dollar profit only (Victor, Dec 2 2026; return on promotion dropped).
+    pts.financial = vsBest(profit, id, FINANCE.lossPointsFloor);
     points[id] = pts;
   }
 
@@ -1240,6 +1234,8 @@ function scoreRound(
       raw: raw[id],
       segShare: segShares[id],
       cellShare: cellShares[id],
+      ...reachOf[id],
+      weights: { ...w },
       points: Object.fromEntries(Object.entries(points[id]).map(([k, v]) => [k, round1(v)])) as Record<ScoreKey, number>,
       total: round1(total),
       rank: 0,

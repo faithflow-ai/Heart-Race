@@ -241,6 +241,14 @@ export interface ScoreBreakdown {
   segShare?: Partial<Record<SegmentId, number>>;
   /** Share of units sold in each target cell (segment_region key, 0 to 1). */
   cellShare?: Record<string, number>;
+  /** Buyer-weighted share in the target cells, before the reach factor (0 to 1). Rules 1.1+. */
+  targetShare?: number;
+  /** Market reach factor: (buyers in the target cells / all buyers) ^ MARKET_REACH_POWER. Rules 1.1+. */
+  reach?: number;
+  /** Share of all buyers that sit in the target cells (0 to 1). Rules 1.1+. */
+  reachBuyers?: number;
+  /** The scorecard weights this round was scored with. Rules 1.1+. */
+  weights?: Record<ScoreKey, number>;
   points: Record<ScoreKey, number>;
   total: number;
   rank: number;

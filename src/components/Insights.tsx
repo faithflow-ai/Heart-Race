@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ROUNDS, SCORECARD_WEIGHTS, type ScoreKey } from "@/sim/config";
+import { ROUNDS, SCORECARD_WEIGHTS_1_0, type ScoreKey } from "@/sim/config";
 import { AXIS_LABELS } from "@/sim/perception";
 import type { ClaimId } from "@/sim/config";
 import type { FirmReport, ScoreBreakdown } from "@/sim/types";
@@ -28,7 +28,7 @@ export function RoundSummary({ roundName, score, prevRank, report }: { roundName
         </span>
       </div>
       <div className="summary-row">
-        <div><b className="win">Top strength</b><br />{SCORE_LABELS[best]}: {score.points[best].toFixed(0)} points (weight {Math.round(SCORECARD_WEIGHTS[best] * 100)}%)</div>
+        <div><b className="win">Top strength</b><br />{SCORE_LABELS[best]}: {score.points[best].toFixed(0)} points (weight {Math.round((score.weights ?? SCORECARD_WEIGHTS_1_0)[best] * 100)}%)</div>
         <div><b className="worry">Top concern</b><br />{concern ? `${concern.title}. ${concern.detail}` : "None flagged this round."}</div>
         <div><b>Goal accuracy</b><br />{score.points.goals.toFixed(0)} points</div>
       </div>
