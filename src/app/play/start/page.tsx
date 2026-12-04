@@ -208,14 +208,14 @@ function ScoringStep() {
       <p>Each measure becomes 0 to 100 points against the best firm that round. Your round score is the weighted sum.</p>
       <table>
         <tbody>
-          <tr><td>Market</td><td className="num">{pct(W.market)}%</td><td>Your share of units sold in the target boxes you tick (a segment in a region), weighted by how many buyers each box has.</td></tr>
+          <tr><td>Market</td><td className="num">{pct(W.market)}%</td><td>Your share of units sold in the target boxes you tick (a segment in a region), weighted by how many buyers each box has, times a reach factor for how much of the whole market those boxes hold. A small slice earns a small Market score.</td></tr>
           <tr><td>Customer</td><td className="num">{pct(W.customer)}%</td><td>How well your products fit those segments, plus awareness and satisfaction.</td></tr>
-          <tr><td>Financial</td><td className="num">{pct(W.financial)}%</td><td>Profit before one-time costs (70%), with capacity expansion spread over 4 rounds, and gross profit per promotion dollar over the last 2 rounds (30%). A loss scores below 0.</td></tr>
+          <tr><td>Financial</td><td className="num">{pct(W.financial)}%</td><td>Dollar profit before one-time costs, with capacity expansion spread over 4 rounds. A loss scores below 0.</td></tr>
           <tr><td>Channel</td><td className="num">{pct(W.channel)}%</td><td>Share of target buyers in your target regions who can find you, minus partner margin paid above what&apos;s normal for where those buyers shop.</td></tr>
           <tr><td>Goal accuracy</td><td className="num">{pct(W.goals)}%</td><td>Half sales-forecast accuracy (your forecast vs. how many buyers wanted your products, even if you ran out), half closeness to your own numeric goals. A goal left blank scores 0.</td></tr>
         </tbody>
       </table>
-      <p className="small muted">Worked example: points of Market 80, Customer 70, Financial 50, Channel 90, Goals 60 give 0.3×80 + 0.2×70 + 0.2×50 + 0.2×90 + 0.1×60 = 72.</p>
+      <p className="small muted">Worked example: points of Market 80, Customer 70, Financial 50, Channel 90, Goals 60 give 0.3×80 + 0.15×70 + 0.3×50 + 0.15×90 + 0.1×60 = 69.</p>
       <p className="small muted">Later rounds count more toward your grade (see the table in step 3). Your instructor explains how the simulation fits into the course grade.</p>
     </div>
   );

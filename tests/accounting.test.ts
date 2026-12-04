@@ -62,7 +62,7 @@ describe("cost of goods sold", () => {
     const s = out[1].scores[id];
     expect(out[1].reports[id].pnl.scoredProfit!).toBeLessThan(0);
     expect(s.points.financial).toBeLessThan(0);
-    expect(s.points.financial).toBeGreaterThanOrEqual(0.7 * FINANCE.lossPointsFloor);
+    expect(s.points.financial).toBeGreaterThanOrEqual(FINANCE.lossPointsFloor);
   });
 });
 

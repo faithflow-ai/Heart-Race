@@ -67,7 +67,7 @@ function decide(p: Player, round: number, seed: number, prev: RoundResult | null
   return d;
 }
 
-interface Out { bonusRank: number; spec?: string; alt: number; altRank: number; profitRank: number; arch: Arch; media: Media; slot: number; season: number; finalScore: number; seasonRank: number; finalRank: number; rankR3: number; profit: number; cash: number; pts: Record<string, number>; units: number; rev: number; avgPrice: number }
+interface Out { unitsRank: number; bonusRank: number; spec?: string; alt: number; altRank: number; profitRank: number; arch: Arch; media: Media; slot: number; season: number; finalScore: number; seasonRank: number; finalRank: number; rankR3: number; profit: number; cash: number; pts: Record<string, number>; units: number; rev: number; avgPrice: number }
 
 function play(players: Player[], seed: number, eventsOn: boolean): Out[] {
   const settings = { ...DEFAULT_SETTINGS, events: eventsOn ? {} : { chip: null, rival: null, tariff: null } };
@@ -116,9 +116,9 @@ function play(players: Player[], seed: number, eventsOn: boolean): Out[] {
   const rankOf = (m: Record<string, number>) => { const o = Object.keys(m).sort((a, b) => m[b] - m[a]); return (id: string) => o.indexOf(id) + 1; };
   const bon: Record<string, number> = Object.fromEntries(players.map((p) => [p.meta.id, seasonScore(per[p.meta.id]).total]));
   const br = rankOf(bon);
-  const sr = rankOf(season), r3r = rankOf(r3), ar = rankOf(alt), pr = rankOf(profit);
+  const ur = rankOf(units); const sr = rankOf(season), r3r = rankOf(r3), ar = rankOf(alt), pr = rankOf(profit);
   return players.map((p) => ({
-    bonusRank: br(p.meta.id), spec: p.spec, alt: alt[p.meta.id], altRank: ar(p.meta.id), profitRank: pr(p.meta.id), arch: p.arch, media: p.media, slot: p.meta.slot, season: season[p.meta.id], finalScore: prev!.scores[p.meta.id].total,
+    unitsRank: ur(p.meta.id), bonusRank: br(p.meta.id), spec: p.spec, alt: alt[p.meta.id], altRank: ar(p.meta.id), profitRank: pr(p.meta.id), arch: p.arch, media: p.media, slot: p.meta.slot, season: season[p.meta.id], finalScore: prev!.scores[p.meta.id].total,
     seasonRank: sr(p.meta.id), finalRank: prev!.scores[p.meta.id].rank, rankR3: r3r(p.meta.id), profit: profit[p.meta.id],
     cash: prev!.state.firms[p.meta.id].capital, pts: pts[p.meta.id], units: units[p.meta.id], rev: rev[p.meta.id], avgPrice: gross[p.meta.id] / Math.max(1, units[p.meta.id]),
   }));
@@ -136,6 +136,8 @@ function summarize(title: string, rows: Out[], key: "arch" | "media", games: num
     console.log(`${g.padEnd(11)} ${String(n).padStart(5)} ${(100 * wins / games).toFixed(0).padStart(5)} fair=${((wins / n) * 8).toFixed(2)} ${(100 * os.filter((o) => o.seasonRank <= 3).length / n).toFixed(0).padStart(6)} ${(100 * os.filter((o) => o.seasonRank === 8).length / n).toFixed(0).padStart(6)} ${avg((o) => o.seasonRank).toFixed(2).padStart(8)} ${avg((o) => o.season).toFixed(1).padStart(7)} ${avg((o) => o.finalScore).toFixed(1).padStart(9)} ${(avg((o) => o.profit) / 1e6).toFixed(2).padStart(9)} ${(avg((o) => o.cash) / 1e6).toFixed(2).padStart(7)} ${avg((o) => o.avgPrice).toFixed(0).padStart(9)} | ${pk("market")} ${pk("customer")} ${pk("financial")} ${pk("channel")} ${pk("goals")}`);
   }
   console.log("  wins under other yardsticks: " + Object.entries(groups).map(([g, os]) => `${g} profit-only ${(100 * os.filter((o) => o.profitRank === 1).length / games).toFixed(0)}%, alt-market ${(100 * os.filter((o) => o.altRank === 1).length / games).toFixed(0)}%`).join("; "));
+  { const w = rows.filter((o) => o.seasonRank === 1); const pc = (f: (o: Out) => boolean) => (100 * w.filter(f).length / Math.max(1, w.length)).toFixed(0);
+    console.log(`  WINNER CHECK: winner #1 in total units ${pc((o) => o.unitsRank === 1)}%, top3 units ${pc((o) => o.unitsRank <= 3)}%; #1 profit ${pc((o) => o.profitRank === 1)}%, top3 profit ${pc((o) => o.profitRank <= 3)}%; top3 in both ${pc((o) => o.unitsRank <= 3 && o.profitRank <= 3)}%; winner with a season loss ${pc((o) => o.profit < 0)}%; avg winner profit M ${(w.reduce((a, o) => a + o.profit, 0) / Math.max(1, w.length) / 1e6).toFixed(1)}`); }
   const sp = rows.filter((o) => o.spec);
   if (sp.length) { const by: Record<string, Out[]> = {}; for (const o of sp) (by[o.spec!] ??= []).push(o); console.log("  specialist by segment: " + Object.entries(by).map(([k, os]) => `${k} win ${os.filter((o) => o.seasonRank === 1).length}/${os.length} avgRank ${(os.reduce((a, o) => a + o.seasonRank, 0) / os.length).toFixed(1)}`).join("; ")); }
   const trailing = rows.filter((o) => o.rankR3 >= 6), rec = trailing.filter((o) => o.seasonRank <= 3);

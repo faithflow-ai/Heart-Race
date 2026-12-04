@@ -1,4 +1,4 @@
-import { AI, DEFAULT_SETTINGS, MARKETING_BUDGET, ROUNDS, STUDIES, studyFromRound, TEAM_NAMES, UNLOCKS, type AiStyle, type GameSettings, type RegionId, type StudyId } from "@/sim/config";
+import { AI, DEFAULT_SETTINGS, MARKETING_BUDGET, ROUNDS, SCORECARD_WEIGHTS_1_0, STUDIES, type ScoreKey, studyFromRound, TEAM_NAMES, UNLOCKS, type AiStyle, type GameSettings, type RegionId, type StudyId } from "@/sim/config";
 import { processRound, spendingLimit } from "@/sim/engine";
 import { cellPromo, emptyDecision, normalizeDecision, syncPromotion } from "@/sim/product";
 import { proForma } from "@/sim/proforma";
@@ -40,12 +40,21 @@ export interface FirmRow {
 
 const parse = <T>(v: unknown): T => (typeof v === "string" ? JSON.parse(v) : v) as T;
 
+/**
+ * Classes created before rules 1.1 stored the old default weights (30/20/20/20/10). Unless the instructor changed them,
+ * treat them as "use the current defaults", so existing classes and the showcase pick up the new scorecard.
+ */
+function stillOldDefault(w: Partial<Record<ScoreKey, number>> | undefined): boolean {
+  if (!w) return false;
+  return (Object.keys(SCORECARD_WEIGHTS_1_0) as ScoreKey[]).every((k) => Math.abs((w[k] ?? NaN) - SCORECARD_WEIGHTS_1_0[k]) < 1e-9);
+}
+
 export function settingsOf(g: GameRow): GameSettings {
   const s = parse<Partial<GameSettings>>(g.settings) ?? {};
   return {
     ...DEFAULT_SETTINGS,
     ...s,
-    scorecardWeights: { ...DEFAULT_SETTINGS.scorecardWeights, ...(s.scorecardWeights ?? {}) },
+    scorecardWeights: stillOldDefault(s.scorecardWeights) ? { ...DEFAULT_SETTINGS.scorecardWeights } : { ...DEFAULT_SETTINGS.scorecardWeights, ...(s.scorecardWeights ?? {}) },
     marketingBudget: { ...DEFAULT_SETTINGS.marketingBudget, ...(s.marketingBudget ?? {}) },
     events: { ...(s.events ?? {}) },
   };
