@@ -57,6 +57,7 @@ p { margin: 6px 0 10px; }
 .page { max-width: 1180px; margin: 0 auto; padding: 24px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(14,26,43,.04); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.strategy-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -70,6 +71,12 @@ input[type=text], input[type=url], input[type=email], input[type=password], inpu
 }
 input[type=number] { text-align: right; }
 textarea { min-height: 70px; resize: vertical; }
+/* Big writing boxes (strategy, charter, campaign message, reflection): full width, larger text, grow as you type. */
+textarea.big-text { width: 100%; min-height: 9em; font-size: 15px; line-height: 1.5; padding: 10px 12px; overflow: hidden; }
+textarea.big-text.tall { min-height: 15em; }
+/* Round guide buttons on Start here and the jump-to row on Learn. */
+.round-picker { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.round-picker .btn, .round-picker button { padding: 4px 10px; font-size: 13px; }
 input:disabled, select:disabled, textarea:disabled { background: #f1f3f6; color: var(--muted); }
 button, .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 button:hover { border-color: #b8c0cc; }
@@ -161,11 +168,18 @@ tr.subrow td { border-top: none; padding-top: 0; }
 /* Round tracker, pinned under the menu */
 .tracker { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 14px; padding: 8px 24px; font-size: 13px; color: var(--muted); }
 .tracker-now { color: var(--ink); white-space: nowrap; font-family: var(--font-display); }
-.tracker-steps { display: flex; gap: 4px; flex: 1; list-style: none; margin: 0; padding: 0; min-width: 0; }
-.tracker-steps li { flex: 1; text-align: center; padding: 4px 2px; border-radius: 5px; background: #eef1f6; color: #7a879b; font-weight: 600; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tracker-steps li.done { background: var(--good-soft); color: var(--good); }
-.tracker-steps li.now { background: var(--pulse); color: #fff; }
-.tracker-steps li.board { box-shadow: inset 0 -3px 0 var(--amber); }
+.tracker-you { font-family: var(--font-body, inherit); color: var(--muted); font-weight: 400; }
+/* Progress line, not buttons: dots on a thin line, default cursor, nothing to click. */
+.tracker-steps { display: flex; gap: 0; flex: 1; list-style: none; margin: 0; padding: 0; min-width: 0; position: relative; cursor: default; user-select: none; }
+.tracker-steps::before { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: #e3e7ee; }
+.tracker-steps li { flex: 1; display: flex; justify-content: center; position: relative; color: #8a96a8; font-weight: 500; font-size: 11.5px; white-space: nowrap; min-width: 0; }
+.tracker-steps .tick { display: inline-flex; align-items: center; gap: 5px; background: #fff; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; }
+.tracker-steps .tick::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #cfd6e2; }
+.tracker-steps li.done { color: var(--good); }
+.tracker-steps li.done .tick::before { background: var(--good); }
+.tracker-steps li.now { color: var(--ink); font-weight: 700; }
+.tracker-steps li.now .tick::before { width: 12px; height: 12px; background: var(--pulse); box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06); }
+.tracker-steps .board-tag { color: #a76a00; }
 .tracker-right { display: flex; gap: 8px; align-items: center; }
 .tracker .deadline { white-space: nowrap; }
 .tracker .deadline.set { color: var(--link); font-weight: 700; }

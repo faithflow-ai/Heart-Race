@@ -15,6 +15,7 @@ export default function FirmView({ params }: { params: Promise<{ id: string; fir
   const [data, setData] = useState<{ firm: { name: string; is_ai: boolean }; round: number; decision: FirmDecision | null; accepted?: Record<string, { briefedRound: number; launchRound: number }>; report: FirmReport | null; score: ScoreBreakdown | null; proforma?: ProForma | null } | null>(null);
   const [rounds, setRounds] = useState<number[]>([]);
   const [current, setCurrent] = useState(0);
+  const [guest, setGuest] = useState(false);
   const [view, setView] = useState<"decisions" | "results" | "events">("decisions");
   const [events, setEvents] = useState<{ schedule: Record<string, number | null>; events: EventResponse[] } | null>(null);
 
@@ -22,6 +23,7 @@ export default function FirmView({ params }: { params: Promise<{ id: string; fir
     api(`/api/games/${id}`).then((o) => {
       setRounds(o.rounds.map((r: { round: number }) => r.round));
       setCurrent(o.game.current_round);
+      setGuest(!!o.guest);
       const fromUrl = new URLSearchParams(window.location.search).get("round");
       setRound((r) => (r === null ? (fromUrl !== null ? Number(fromUrl) : Math.min(o.game.current_round, 7)) : r));
     });
@@ -47,6 +49,12 @@ export default function FirmView({ params }: { params: Promise<{ id: string; fir
         </select>
         <a href={`/admin/${id}`}>← Console</a>
       </div>
+      {guest && current <= ROUNDS.final && (
+        <div className="notice info" style={{ marginTop: 12 }}>
+          This page shows what the team entered, read-only. To try typing {ROUNDS.names[current]} yourself, go back to the{" "}
+          <a href={`/admin/${id}`}>class screen</a> and click <b>View as student</b> next to a team, then open <b>Decisions</b>.
+        </div>
+      )}
       <div className="tabs" style={{ marginTop: 12 }}>
         <button className={view === "decisions" ? "active" : ""} onClick={() => setView("decisions")}>Decisions (inputs)</button>
         <button className={view === "results" ? "active" : ""} onClick={() => setView("results")}>Results report</button>

@@ -6,6 +6,7 @@ import { api } from "@/components/client";
 import { Markdown } from "@/components/Markdown";
 import { startStepsDone } from "@/components/start";
 import { ROUNDS, SCORECARD_WEIGHTS } from "@/sim/config";
+import { RoundGuide } from "@/components/RoundGuide";
 import { FAQ, ROUND_FOCUS } from "@/sim/content";
 import type { Section } from "@/sim/lessons";
 import { QUIZ, START_STEPS, type StartStepId } from "@/sim/start";
@@ -26,6 +27,11 @@ function Start() {
   const done = new Set<StartStepId>(viewing ? [] : startStepsDone(t.onboarding!, t));
   const firstOpen = START_STEPS.find((s) => !done.has(s.id))?.id ?? "briefing";
   const stepId = (sp.get("step") as StartStepId) ?? firstOpen;
+  // Round guides: students see Practice up to the open round; instructor and guest see every round.
+  const openRound = Math.min(t.game.round, ROUNDS.final);
+  const lastGuide = viewing ? ROUNDS.final : openRound;
+  const guideParam = sp.get("round");
+  const guideRound = guideParam !== null && !sp.get("step") ? Math.max(0, Math.min(lastGuide, Number(guideParam) || 0)) : null;
   const idx = Math.max(0, START_STEPS.findIndex((s) => s.id === stepId));
   const step = START_STEPS[idx];
   const next = START_STEPS[idx + 1];
@@ -65,7 +71,7 @@ function Start() {
         <ol className="start-steps">
           {START_STEPS.map((s, i) => (
             <li key={s.id}>
-              <a href={`/play/start?step=${s.id}`} className={`step ${s.id === step.id ? "cur" : ""} ${done.has(s.id) ? "done" : ""}`}>
+              <a href={`/play/start?step=${s.id}`} className={`step ${guideRound === null && s.id === step.id ? "cur" : ""} ${done.has(s.id) ? "done" : ""}`}>
                 <span className={`dot ${done.has(s.id) ? "done" : ""}`}>{done.has(s.id) ? "✓" : i + 1}</span>
                 <span className="step-label">
                   {s.title}
@@ -75,6 +81,18 @@ function Start() {
             </li>
           ))}
         </ol>
+        <div className="eyebrow" style={{ marginTop: 18 }}>Round guides</div>
+        <p className="muted small" style={{ margin: "4px 0 6px" }}>
+          {viewing ? "Every round's guide. Students see the guides up to the open round." : "What each round is about. Earlier rounds stay here for reference."}
+        </p>
+        <div className="round-picker" role="list">
+          {Array.from({ length: lastGuide + 1 }, (_, r) => (
+            <a key={r} role="listitem" href={`/play/start?round=${r}`} className={`btn small ${guideRound === r ? "primary" : ""}`} title={ROUNDS.names[r]}>
+              {r === 0 ? "Practice" : r === ROUNDS.final ? "Final" : `R${r}`}
+              {r === openRound && t.game.round <= ROUNDS.final ? " · now" : ""}
+            </a>
+          ))}
+        </div>
         {!viewing && !allDone && (
           <a
             className="small muted"
@@ -91,6 +109,11 @@ function Start() {
         {allDone && <a className="btn primary" href="/play">Go to Home →</a>}
       </aside>
 
+      {guideRound !== null ? (
+      <section className="start-main">
+        <RoundGuide round={guideRound} openRound={t.game.round} />
+      </section>
+      ) : (
       <section className="start-main">
         <div className="eyebrow">Step {idx + 1} of {START_STEPS.length}</div>
         <h2 className="start-title">{step.title}</h2>
@@ -137,6 +160,7 @@ function Start() {
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

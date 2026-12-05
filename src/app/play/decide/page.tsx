@@ -1,4 +1,5 @@
 "use client";
+import { BigText } from "@/components/BigText";
 import { CELL_KEYS, cellKey, cellLabel, cellRegions, cellSegments, parseCell } from "@/sim/cells";
 import { Fragment, Suspense, useState } from "react";
 import Link from "next/link";
@@ -253,7 +254,8 @@ function Strategy() {
   };
   return (
     <>
-    <div className="grid2">
+    {/* One column, so the writing boxes get the full width of the page (Victor, Dec 5). */}
+    <div className="strategy-stack">
       <div className="panel">
         <Learn id="strategy" />
         <label>Company name</label>
@@ -268,9 +270,9 @@ function Strategy() {
         <p className="small muted" style={{ marginTop: 4 }}>Shows on the leaderboard and charts so your team is easy to spot.</p>
         <label>Mission</label>
         <p className="small muted" style={{ marginTop: 0 }}>Why your company exists, in one or two sentences. Ask: Who do we serve? What need do we meet? What do we offer that others don&apos;t? What do we stand for?</p>
-        <textarea value={s.mission} onChange={(e) => set("strategy.mission", e.target.value)} placeholder="We help [customers] [achieve / solve ___] by [offering ___], unlike [alternatives]." />
+        <BigText value={s.mission} onChange={(e) => set("strategy.mission", e.target.value)} placeholder="We help [customers] [achieve / solve ___] by [offering ___], unlike [alternatives]." />
         <label>Positioning statement</label>
-        <textarea value={s.positioning} onChange={(e) => set("strategy.positioning", e.target.value)} placeholder="For [target], [brand] is the [category] that [key benefit] because [reason to believe]." />
+        <BigText value={s.positioning} onChange={(e) => set("strategy.positioning", e.target.value)} placeholder="For [target], [brand] is the [category] that [key benefit] because [reason to believe]." />
         <label>Competitive posture</label>
         <select value={s.posture} onChange={(e) => set("strategy.posture", e.target.value)}>
           <option value="">Choose…</option>
@@ -294,7 +296,7 @@ function Strategy() {
           </ol>
           <p className="muted" style={{ margin: 0 }}>The change log records who did what, and peer evaluation will refer back to this charter.</p>
         </details>
-        <textarea value={s.norms} onChange={(e) => set("strategy.norms", e.target.value)} style={{ minHeight: 120 }} placeholder={"1) Roles: \n2) Communication: \n3) Meetings: \n4) Decisions: \n5) Splitting work: \n6) If someone isn't doing their share: \n7) Disagreements: \n8) We all agree: "} />
+        <BigText tall value={s.norms} onChange={(e) => set("strategy.norms", e.target.value)} placeholder={"1) Roles: \n2) Communication: \n3) Meetings: \n4) Decisions: \n5) Splitting work: \n6) If someone isn't doing their share: \n7) Disagreements: \n8) We all agree: "} />
       </div>
       <div>
         <div className="panel">
@@ -735,7 +737,7 @@ function Pricing() {
               </div>
             </div>
             <label>Main message (one sentence a buyer should remember)</label>
-            <textarea value={camp.message} onChange={(e) => set(`products.#${p.id}.campaign.message`, e.target.value)} style={{ minHeight: 60 }} placeholder="e.g. Peace of mind on every wrist: CareBand calls family the moment a fall happens." />
+            <BigText value={camp.message} onChange={(e) => set(`products.#${p.id}.campaign.message`, e.target.value)} style={{ minHeight: "5em" }} placeholder="e.g. Peace of mind on every wrist: CareBand calls family the moment a fall happens." />
 
             <label style={{ marginTop: 10 }}>Ad claims (pick up to 3, most important first)</label>
             {(Object.keys(CLAIMS) as ClaimId[]).map((c) => {
@@ -963,7 +965,7 @@ function Review() {
       <div className="panel">
         <h3 style={{ marginTop: 0 }} id="reflection">Round reflection</h3>
         <p className="small muted">What did you decide this round and why? What did last round teach you? Your instructor grades this.</p>
-        <textarea value={d.reflection} onChange={(e) => set("reflection", e.target.value)} style={{ minHeight: 120 }} />
+        <BigText tall value={d.reflection} onChange={(e) => set("reflection", e.target.value)} />
       </div>
       <div className="panel">
         <div className="row">
