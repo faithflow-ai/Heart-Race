@@ -105,7 +105,7 @@ Last updated Nov 30, 2026 (calibration changes: media reach, Customer needs, rul
 
 ## 7. Market events (instructor only)
 
-Built Nov 27, 2026, made stronger Nov 28 at Victor's request (market events pull request). Code: `src/sim/events.ts` (effects and sizes, server only) and `src/sim/eventSchedule.ts` (names and default rounds). Students see only a Market news item on Home when the round opens, with no numbers. The instructor can move or turn off each event under Market rules until its round opens.
+Built Nov 27, 2026, made stronger Nov 28 at Victor's request (market events pull request). Code: `src/sim/events.ts` (effects and sizes, server only) and `src/sim/eventSchedule.ts` (names and default rounds). Students see only a Market news item on Home when the round opens, with no numbers. The instructor can move or turn off each event under Market events until its round opens.
 
 A Learn lesson, "Market events: responding to shocks" (added Nov 28), opens for students once the first event is announced. It teaches the principles (cost pass-through, scarce-input allocation, responses to a new entrant, tariffs) with no event sizes. Its instructor note points here rather than repeating the numbers, because lesson text reaches the student's browser. The new rival's name is Orvane (renamed from Zenra on Nov 28: a live US trademark for ZENRA exists in entertainment).
 

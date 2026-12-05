@@ -21,6 +21,8 @@ export default function Debrief({ params }: { params: Promise<{ id: string }> })
   const [err, setErr] = useState("");
   const [round, setRound] = useState<number | null>(null);
   const [slide, setSlide] = useState(0);
+  // When the round changes, stay on the same slide (by id) if the new round has it.
+  const [keepSlideId, setKeepSlideId] = useState<{ id: string; round: number } | null>(null);
   const [showAi, setShowAi] = useState(true);
   const [showQ, setShowQ] = useState(true);
 
@@ -29,6 +31,13 @@ export default function Debrief({ params }: { params: Promise<{ id: string }> })
   }, [id, round]);
 
   const slides = d?.round ? buildSlides(d) : [];
+  useEffect(() => {
+    if (!keepSlideId || !d?.round) return;
+    if (d.round.round !== keepSlideId.round) return; // wait for the new round's data
+    const i = slides.findIndex((x) => x.id === keepSlideId.id);
+    setSlide(i >= 0 ? i : 0);
+    setKeepSlideId(null);
+  }, [d, keepSlideId, slides]);
   const go = useCallback((delta: number) => setSlide((s) => Math.max(0, Math.min(slides.length - 1, s + delta))), [slides.length]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -61,7 +70,7 @@ export default function Debrief({ params }: { params: Promise<{ id: string }> })
       <Header id={id} name={d.game.name} />
       <div className="row deck-controls">
         <label className="inline">Round:
-          <select value={d.round.round} onChange={(e) => { setRound(Number(e.target.value)); setSlide(0); }}>
+          <select value={d.round.round} onChange={(e) => { const r = Number(e.target.value); const cur = slides[Math.min(slide, slides.length - 1)]; setKeepSlideId(cur ? { id: cur.id, round: r } : null); setRound(r); }}>
             {d.scored.map((r) => <option key={r} value={r}>{ROUNDS.names[r]}</option>)}
           </select>
         </label>
