@@ -17,12 +17,15 @@ export function RoundTracker({ team }: { team: TeamData }) {
   const label = [items.length ? `${items.length} to check` : "", toReview ? `${toReview} to review` : ""].filter(Boolean).join(", ") || "All filled in";
   return (
     <div className="tracker" role="region" aria-label="Round tracker">
-      <b className="tracker-now">{over ? "Game over" : round === 0 ? "Practice round" : round === ROUNDS.final ? "Final round" : `Round ${round} of ${ROUNDS.final - 1}`}</b>
-      <ol className="tracker-steps">
+      <span className="tracker-now"><span className="tracker-you">{over ? "" : "You are in: "}</span><b>{over ? "Game over" : round === 0 ? "Practice round" : round === ROUNDS.final ? "Final round" : `Round ${round} of ${ROUNDS.final - 1}`}</b></span>
+      {/* Progress indicator only, not buttons: switch rounds on Results, Market, Past decisions, Start here and Learn. */}
+      <ol className="tracker-steps" aria-label="Where the class is in the game (progress only)">
         {ROUNDS.names.map((n, i) => (
           <li key={n} className={`${i < round ? "done" : i === round ? "now" : ""} ${BOARD.has(i) ? "board" : ""}`} title={BOARD.has(i) ? `${n}: board meeting after this round` : n}>
-            {i === 0 ? "Practice" : i === ROUNDS.final ? "Final" : `R${i}`}
-            {BOARD.has(i) && <span className="board-tag"> · Board</span>}
+            <span className="tick">
+              {i === 0 ? "Practice" : i === ROUNDS.final ? "Final" : `R${i}`}
+              {BOARD.has(i) && <span className="board-tag"> · Board</span>}
+            </span>
           </li>
         ))}
       </ol>

@@ -15,11 +15,27 @@ export default function LearnPage() {
   const round = Math.min(t.game.round, ROUNDS.final);
   const notes = !!t.viewAs;
   const [lessons, setLessons] = useState<Lesson[] | null>(null);
+  // Which round's lesson is open: ?round= from a Start here round guide, else this round's.
+  const [openRound, setOpenRound] = useState<number>(round);
   useEffect(() => {
     api<{ lessons: Lesson[] }>("/api/team/lessons").then((r) => setLessons(r.lessons)).catch(() => setLessons([]));
   }, [round]);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("round");
+    if (q !== null && !Number.isNaN(Number(q))) setOpenRound(Number(q));
+  }, []);
+  useEffect(() => {
+    if (!lessons) return;
+    const q = new URLSearchParams(window.location.search).get("round");
+    if (q !== null) document.getElementById(`lesson-${q}`)?.scrollIntoView({ block: "start" });
+  }, [lessons]);
+  function jump(r: number) {
+    setOpenRound(r);
+    history.replaceState(null, "", `/play/learn?round=${r}`);
+    setTimeout(() => document.getElementById(`lesson-${r}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  }
   const all = lessons ?? [];
-  const rounds = all.filter((l) => l.round !== null && (l.round <= round || notes));
+  const rounds = all.filter((l) => l.round !== null && (l.round <= round || notes)).sort((a, b) => a.round! - b.round!);
   const creative = all.find((l) => l.id === "creative");
   const events = all.find((l) => l.id === "events");
   const showEvents = !!events && (notes || !!t.eventsSeen);
@@ -28,13 +44,24 @@ export default function LearnPage() {
     <>
       <h1>Learn</h1>
       <p className="muted">
-        One lesson for each round: the marketing ideas behind that round&apos;s decisions and what they mean in Heart Race. The lessons explain how things work; deciding what to do is up to your team. This round&apos;s lesson is open below; earlier ones stay here for reference.
+        One lesson for each round: the marketing ideas behind that round&apos;s decisions and what they mean in Heart Race. The lessons explain how things work; deciding what to do is up to your team. Lessons are listed in round order. This round&apos;s lesson is open below; earlier ones stay here for reference.
         {upcoming > 0 && !notes && ` ${upcoming} more lesson${upcoming === 1 ? "" : "s"} will appear as the game goes on.`}
       </p>
       {!lessons && <p className="muted">Loading lessons…</p>}
       {notes && <div className="notice info small">You&apos;re viewing as the instructor: all lessons are shown, with instructor notes. Students see only lessons up to the open round, without the notes.</div>}
-      {[...rounds].reverse().map((l) => (
-        <details key={l.id} open={l.round === round} className="panel">
+      {rounds.length > 1 && (
+        <div className="round-picker" style={{ marginBottom: 14 }} aria-label="Jump to a round's lesson">
+          <span className="small muted">Jump to:</span>
+          {rounds.map((l) => (
+            <button key={l.id} type="button" className={`small ${l.round === openRound ? "primary" : ""}`} onClick={() => jump(l.round!)}>
+              {l.round === 0 ? "Practice" : l.round === ROUNDS.final ? "Final" : `Round ${l.round}`}
+              {l.round === round && " · this round"}
+            </button>
+          ))}
+        </div>
+      )}
+      {rounds.map((l) => (
+        <details key={`${l.id}-${l.round === openRound}`} id={`lesson-${l.round}`} open={l.round === openRound} className="panel">
           <summary><b style={{ fontSize: 18 }}>{l.title}</b>{l.round === round && <span className="badge accent" style={{ marginLeft: 8 }}>This round</span>}</summary>
           <Markdown text={l.body} notes={notes} />
         </details>
