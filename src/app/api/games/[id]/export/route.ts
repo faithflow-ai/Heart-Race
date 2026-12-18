@@ -4,8 +4,8 @@ import { getFirms, getResult, processedRounds } from "@/lib/game";
 import { instructorGame } from "@/lib/access";
 import { csv, handle } from "@/lib/http";
 import { productNames, readable, type RawLog } from "@/lib/logtext";
-import { GRADE_BANDS, PEER, ROUNDS } from "@/sim/config";
-import { seasonScore } from "@/sim/grading";
+import { PEER, ROUNDS } from "@/sim/config";
+import { bandFor, seasonScore } from "@/sim/grading";
 import { avgOf, combinedScore, peerSettings, reviewsFor, statusOf, windowResults } from "@/lib/peer";
 
 /** CSV exports for the gradebook: scores, final, roster, reflections, log. */
@@ -40,7 +40,8 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ id: stri
     const weighted: Record<string, number> = Object.fromEntries(firms.map((f) => [f.id, season[f.id].total]));
     const counted = 1;
     const sorted = [...firms].sort((a, b) => (weighted[b.id] ?? 0) - (weighted[a.id] ?? 0));
-    const bestStudent = Math.max(0.0001, ...firms.filter((f) => !f.is_ai).map((f) => weighted[f.id] ?? 0));
+    // Percent of best only makes sense when some student team has a positive score; otherwise those columns stay blank.
+    const bestStudent = Math.max(0, ...firms.filter((f) => !f.is_ai).map((f) => weighted[f.id] ?? 0));
     const members = await q<{ user_id: string; firm_id: string; name: string; email: string }>("select m.user_id, m.firm_id, u.name, u.email from members m join users u on u.id = m.user_id where m.game_id = $1", [g.id]);
     // Peer evaluation: each graded window's score and the combined peer score (0 to 100).
     const ps = peerSettings(g);
@@ -48,23 +49,26 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ id: stri
     const graded = PEER.windows.filter((w) => w.weight > 0);
     const perWindow = Object.fromEntries(graded.map((w) => [w.id, windowResults(ps[w.id], reviews, members, w.id, statusOf(ps[w.id]))]));
     const peerShare = PEER.shareOfSimGrade;
-    const rows: (string | number | null)[][] = [["team", "is_ai", "weighted_rounds", "improvement", "improvement_bonus", "weighted_score", "rank", "pct_of_best_team", "grade_band", "student", "email", ...graded.map((w) => `peer_${w.id}`), "peer_score", "student_sim_score", "student_grade_band"]];
+    // Game performance and peer evaluation are separate columns, so the gradebook can weight them (course plan: 80% game, 20% peer,
+    // where the game part also includes completion and briefs graded outside the app). The estimate column is the app's quick
+    // 80/20 mix of game performance and peer only; it is not the final grade.
+    const rows: (string | number | null)[][] = [["team", "is_ai", "weighted_rounds", "improvement", "improvement_bonus", "weighted_score", "rank", "game_performance_pct_of_best_team", "game_performance_band", "student", "email", ...graded.map((w) => `peer_${w.id}`), "peer_score", "peer_missing", "estimate_performance_80_peer_20", "estimate_band"]];
     sorted.forEach((f, i) => {
       const score = Math.round(((weighted[f.id] ?? 0) / counted) * 10) / 10;
-      const pctBest = f.is_ai ? null : Math.round(((weighted[f.id] ?? 0) / bestStudent) * 1000) / 10;
-      const band = pctBest === null ? "" : GRADE_BANDS.find((b) => pctBest >= b.min)!.band;
+      const pctBest = f.is_ai || bestStudent <= 0 ? null : Math.round(((weighted[f.id] ?? 0) / bestStudent) * 1000) / 10;
+      const band = pctBest === null ? "" : bandFor(pctBest);
       const ms = members.filter((m) => m.firm_id === f.id);
       const sz = season[f.id];
       const parts = [Math.round(sz.weighted * 10) / 10, sz.improvement === null ? "" : Math.round(sz.improvement * 10) / 10, sz.bonus];
-      if (f.is_ai || !ms.length) rows.push([f.name, f.is_ai ? "yes" : "no", ...parts, score, i + 1, pctBest, band, "", "", ...graded.map(() => ""), "", "", ""]);
-      // Student sim score = team part (percent of best team, capped at 100) x 80% + peer score x 20%.
-      // With no peer score yet, the team part alone counts.
+      if (f.is_ai || !ms.length) rows.push([f.name, f.is_ai ? "yes" : "no", ...parts, score, i + 1, pctBest, band, "", "", ...graded.map(() => ""), "", "", "", ""]);
+      // Estimate = game performance (percent of best team, capped at 100) x 80% + peer score x 20%.
+      // With no peer score yet, game performance alone counts, and peer_missing says so.
       for (const m of ms) {
         const wins = graded.map((w) => perWindow[w.id][m.user_id]?.score ?? null);
         const peer = combinedScore(Object.fromEntries(graded.map((w) => [w.id, perWindow[w.id][m.user_id]])));
-        const team = Math.min(100, pctBest ?? 0);
-        const student = Math.round((peer === null ? team : team * (1 - peerShare) + peer * peerShare) * 10) / 10;
-        rows.push([f.name, "no", ...parts, score, i + 1, pctBest, band, m.name, m.email, ...wins, peer, student, GRADE_BANDS.find((b) => student >= b.min)!.band]);
+        const team = pctBest === null ? null : Math.min(100, pctBest);
+        const student = team === null ? null : Math.round((peer === null ? team : team * (1 - peerShare) + peer * peerShare) * 10) / 10;
+        rows.push([f.name, "no", ...parts, score, i + 1, pctBest, band, m.name, m.email, ...wins, peer, peer === null ? "yes" : "no", student, student === null ? "" : bandFor(student)]);
       }
     });
     return csv(`${slug}-final-scores.csv`, rows);

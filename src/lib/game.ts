@@ -141,15 +141,33 @@ export async function processedRounds(gameId: string) {
 // Decisions and autosave
 // ---------------------------------------------------------------------------
 
-export async function getDecision(firmId: string, round: number): Promise<{ data: FirmDecision; updated_at: string | null }> {
-  const row = await one<{ data: unknown; updated_at: string }>("select data, updated_at from decisions where firm_id = $1 and round = $2", [firmId, round]);
-  if (row) return { data: normalizeDecision(parse(row.data)), updated_at: row.updated_at };
+export async function getDecision(firmId: string, round: number): Promise<{ data: FirmDecision; updated_at: string | null; version: number }> {
+  const row = await one<{ data: unknown; updated_at: string; version: number }>("select data, updated_at, version from decisions where firm_id = $1 and round = $2", [firmId, round]);
+  if (row) return { data: normalizeDecision(parse(row.data)), updated_at: row.updated_at, version: Number(row.version ?? 0) };
   // Not created yet: carry forward from the previous round.
   const prev = round > 0 ? await one<{ data: unknown }>("select data from decisions where firm_id = $1 and round = $2", [firmId, round - 1]) : null;
   const data = prev ? carryForward(normalizeDecision(parse(prev.data))) : emptyDecision();
-  await q("insert into decisions (firm_id, round, data) values ($1,$2,$3) on conflict do nothing", [firmId, round, JSON.stringify(data)]);
-  return { data, updated_at: null };
+  const made = await q("insert into decisions (firm_id, round, data) values ($1,$2,$3) on conflict do nothing returning firm_id", [firmId, round, JSON.stringify(data)]);
+  // A teammate created it a moment earlier: use theirs.
+  if (!made.length) return getDecision(firmId, round);
+  return { data, updated_at: null, version: 0 };
 }
+
+/**
+ * Save a team's draft only if nobody else saved it since we read it (version check).
+ * Returns false when a teammate's save landed in between; the caller then re-reads and re-applies its edit,
+ * so two people saving at the same moment both keep their changes.
+ */
+async function saveDecision(firmId: string, round: number, data: FirmDecision, version: number, userId: string): Promise<boolean> {
+  const rows = await q(
+    "update decisions set data = $1, updated_at = now(), updated_by = $2, version = version + 1 where firm_id = $3 and round = $4 and version = $5 returning version",
+    [JSON.stringify(data), userId, firmId, round, version],
+  );
+  return rows.length > 0;
+}
+
+const SAVE_TRIES = 6;
+const busy = () => new HttpError(409, "Teammates are saving at the same moment. Please try again.");
 
 export function carryForward(d: FirmDecision): FirmDecision {
   const n = structuredClone(d);
@@ -203,26 +221,34 @@ export async function applyOps(g: GameRow, firmId: string, round: number, user: 
   if (user.role === "instructor") throw new HttpError(403, "View as student is read-only.");
   if (round !== g.current_round || g.status === "done") throw new HttpError(409, "This round is closed. Reload to see the new round.");
   if (g.deadline && new Date(g.deadline).getTime() <= Date.now() && g.status === "active") throw new HttpError(409, "The deadline has passed. Results are being processed.");
-  const { data } = await getDecision(firmId, round);
   const latest = await latestResult(g);
   const committed = new Set(Object.keys(latest?.state.firms[firmId]?.products ?? {}));
-  const log: { path: string; old: unknown; new: unknown }[] = [];
-  // Each edit is checked and applied on its own: a refused edit doesn't drop the others.
-  const refused: { path: string; message: string }[] = [];
-  for (const op of ops) {
-    try {
-      applyOne(data, op, round, committed, log);
-    } catch (e) {
-      if (!(e instanceof HttpError)) throw e;
-      refused.push({ path: op.path, message: e.message });
+  let data!: FirmDecision;
+  let log: { path: string; old: unknown; new: unknown }[] = [];
+  let refused: { path: string; message: string }[] = [];
+  for (let attempt = 0; ; attempt++) {
+    if (attempt >= SAVE_TRIES) throw busy();
+    const cur = await getDecision(firmId, round);
+    data = cur.data;
+    log = [];
+    // Each edit is checked and applied on its own: a refused edit doesn't drop the others.
+    refused = [];
+    for (const op of ops) {
+      try {
+        applyOne(data, op, round, committed, log);
+      } catch (e) {
+        if (!(e instanceof HttpError)) throw e;
+        refused.push({ path: op.path, message: e.message });
+      }
     }
+    if (!log.length) {
+      if (refused.length === ops.length && refused.length) throw new HttpError(400, refused[0].message);
+      return { data, changed: 0, refused };
+    }
+    syncPromotion(data);
+    // Saved only if no teammate saved in between; otherwise re-read their version and apply this edit on top.
+    if (await saveDecision(firmId, round, data, cur.version, user.id)) break;
   }
-  if (!log.length) {
-    if (refused.length === ops.length && refused.length) throw new HttpError(400, refused[0].message);
-    return { data, changed: 0, refused };
-  }
-  syncPromotion(data);
-  await q("update decisions set data = $1, updated_at = now(), updated_by = $2 where firm_id = $3 and round = $4", [JSON.stringify(data), user.id, firmId, round]);
   for (const l of log) {
     // Merge rapid edits of the same field by the same person into one log line.
     const recent = await one<{ id: number }>(
@@ -317,14 +343,17 @@ export async function buyStudy(g: GameRow, firmId: string, user: User, study: St
   if (round < UNLOCKS.research) throw new HttpError(400, "Research isn't open yet.");
   if ("practiceOnly" in st && st.practiceOnly && round !== 0) throw new HttpError(400, "The free market survey is only offered in the practice round.");
   if (st.cost > 0 && round < studyFromRound(study)) throw new HttpError(400, `${st.name} isn't available until ${ROUNDS.names[studyFromRound(study)]}: it reports on products already on the market.`);
-  const { data } = await getDecision(firmId, round);
-  if (data.research.includes(study)) throw new HttpError(400, "You already bought this study this round.");
   const latest = await latestResult(g);
-  const b = budgetEstimate(g, latest, firmId, data);
-  if (st.cost > b.remaining) throw new HttpError(400, "Not enough marketing budget left for this study. Lower planned promotion on Price and promotion first.");
-  if (round >= 1 && st.cost > b.limit - b.promotion - b.research) throw new HttpError(400, "This study would go over this round's spending limit (promotion plus research). Lower planned promotion on Price and promotion first.");
-  data.research.push(study);
-  await q("update decisions set data = $1, updated_at = now(), updated_by = $2 where firm_id = $3 and round = $4", [JSON.stringify(data), user.id, firmId, round]);
+  for (let attempt = 0; ; attempt++) {
+    if (attempt >= SAVE_TRIES) throw busy();
+    const { data, version } = await getDecision(firmId, round);
+    if (data.research.includes(study)) throw new HttpError(400, "You already bought this study this round.");
+    const b = budgetEstimate(g, latest, firmId, data);
+    if (st.cost > b.remaining) throw new HttpError(400, "Not enough marketing budget left for this study. Lower planned promotion on Price and promotion first.");
+    if (round >= 1 && st.cost > b.limit - b.promotion - b.research) throw new HttpError(400, "This study would go over this round's spending limit (promotion plus research). Lower planned promotion on Price and promotion first.");
+    data.research.push(study);
+    if (await saveDecision(firmId, round, data, version, user.id)) break;
+  }
   await q("insert into change_log (firm_id, round, user_id, path, old_value, new_value) values ($1,$2,$3,'research',null,$4)", [firmId, round, user.id, JSON.stringify(study)]);
   const firms = (await getFirms(g.id)).map((f) => firmMeta(f, round));
   const report = generateStudy(study, { round, firmId, firms, latest });
@@ -419,8 +448,9 @@ export async function processDue(gameId?: string) {
     const d = nextDeadline(new Date(g.start_at!), g.deadline_weekday, g.deadline_time, g.timezone);
     await q("update games set status = 'active', start_at = null, deadline = coalesce(deadline, $1) where id = $2 and status = 'setup'", [d.toISOString(), g.id]);
   }
+  // A round left marked "processing" for over 5 minutes was cut off partway (for example a server timeout): try it again.
   const due = await q<GameRow>(
-    `select * from games where status = 'active' and deadline is not null and deadline <= now() and processing_at is null ${gameId ? "and id = $1" : ""}`,
+    `select * from games where status = 'active' and deadline is not null and deadline <= now() and (processing_at is null or processing_at < now() - interval '5 minutes') ${gameId ? "and id = $1" : ""}`,
     gameId ? [gameId] : [],
   );
   const done: string[] = [];

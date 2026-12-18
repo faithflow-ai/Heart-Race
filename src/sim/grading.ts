@@ -3,7 +3,7 @@
  * Improvement = average score in the last three rounds (R5, R6, Final) minus the average in R1 to R3.
  * Every team that improved earns IMPROVEMENT_BONUS.rate points per point of improvement, up to IMPROVEMENT_BONUS.cap.
  */
-import { ROUNDS } from "./config";
+import { GRADE_BANDS, ROUNDS } from "./config";
 
 export const IMPROVEMENT_BONUS = { early: [1, 2, 3], late: [5, 6, 7], rate: 0.25, cap: 3 };
 
@@ -36,4 +36,9 @@ export function seasonScore(totals: Partial<Record<number, number>>): SeasonScor
   const improvement = early !== null && late !== null ? late - early : null;
   const bonus = improvement !== null && improvement > 0 ? Math.min(IMPROVEMENT_BONUS.cap, IMPROVEMENT_BONUS.rate * improvement) : 0;
   return { weighted, improvement, bonus: Math.round(bonus * 10) / 10, total: weighted + Math.round(bonus * 10) / 10 };
+}
+
+/** Letter band for a score. Anything below the lowest band's minimum (a negative score after a loss) gets the lowest band. */
+export function bandFor(score: number) {
+  return GRADE_BANDS.find((b) => score >= b.min)?.band ?? GRADE_BANDS[GRADE_BANDS.length - 1].band;
 }

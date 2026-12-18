@@ -53,6 +53,8 @@ create table if not exists decisions (
   updated_by text,
   primary key (firm_id, round)
 );
+-- Bumped on every student save, so two teammates saving at the same moment can't overwrite each other.
+alter table decisions add column if not exists version int not null default 0;
 
 create table if not exists change_log (
   id bigserial primary key,
