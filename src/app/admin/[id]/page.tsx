@@ -147,7 +147,7 @@ export default function Console({ params }: { params: Promise<{ id: string }> })
           <h2 style={{ marginTop: 0 }}>Exports (CSV)</h2>
           <ul>
             <li><a href={`/api/games/${id}/export?type=scores`}>Scores by round</a> (every firm, every measure)</li>
-            <li><a href={`/api/games/${id}/export?type=final`}>Final weighted scores and grade bands</a> (one row per student, with peer scores)</li>
+            <li><a href={`/api/games/${id}/export?type=final`}>Final weighted scores and grade bands</a> (one row per student: game performance and peer score in separate columns, with a flag when a peer score is missing)</li>
             <li><a href={`/api/games/${id}/export?type=peer`}>Peer evaluations</a> (every rating and comment, with names)</li>
             <li><a href={`/api/games/${id}/export?type=roster`}>Roster</a></li>
             <li><a href={`/api/games/${id}/export?type=reflections`}>Round reflections</a></li>
