@@ -9,6 +9,7 @@ import { aiDecide } from "@/sim/ai";
 import { creativeBoosts } from "./creative";
 import { HttpError, type User } from "./auth";
 import { newId, one, q } from "./db";
+import { stepOfPath } from "./steps";
 import { nextDeadline } from "./time";
 import { checkOp } from "./validate";
 
@@ -222,6 +223,7 @@ export async function applyOps(g: GameRow, firmId: string, round: number, user: 
   if (round !== g.current_round || g.status === "done") throw new HttpError(409, "This round is closed. Reload to see the new round.");
   if (g.deadline && new Date(g.deadline).getTime() <= Date.now() && g.status === "active") throw new HttpError(409, "The deadline has passed. Results are being processed.");
   const latest = await latestResult(g);
+  const budget = (d: FirmDecision) => budgetEstimate(g, latest, firmId, d);
   const committed = new Set(Object.keys(latest?.state.firms[firmId]?.products ?? {}));
   let data!: FirmDecision;
   let log: { path: string; old: unknown; new: unknown }[] = [];
@@ -243,7 +245,7 @@ export async function applyOps(g: GameRow, firmId: string, round: number, user: 
     }
     if (!log.length) {
       if (refused.length === ops.length && refused.length) throw new HttpError(400, refused[0].message);
-      return { data, changed: 0, refused };
+      return { data, changed: 0, refused, budget: budget(data) };
     }
     syncPromotion(data);
     // Saved only if no teammate saved in between; otherwise re-read their version and apply this edit on top.
@@ -258,7 +260,21 @@ export async function applyOps(g: GameRow, firmId: string, round: number, user: 
     if (recent) await q("update change_log set new_value = $1, at = now() where id = $2", [JSON.stringify(l.new), recent.id]);
     else await q("insert into change_log (firm_id, round, user_id, path, old_value, new_value) values ($1,$2,$3,$4,$5,$6)", [firmId, round, user.id, l.path, JSON.stringify(l.old), JSON.stringify(l.new)]);
   }
-  return { data, changed: log.length, refused };
+  return { data, changed: log.length, refused, budget: budget(data) };
+}
+
+/** Latest edit on each decision step in a round, for "Last edited by" and "Carried forward" on the Decisions screen. */
+export async function lastEditsByStep(firmId: string, round: number) {
+  const edits = await q<{ path: string; at: string; name: string }>(
+    "select c.path, c.at, u.name from change_log c join users u on u.id = c.user_id where c.firm_id = $1 and c.round = $2 order by c.at desc limit 400",
+    [firmId, round],
+  );
+  const last: Record<string, { name: string; at: string }> = {};
+  for (const e of edits) {
+    const step = stepOfPath(e.path);
+    if (step && !last[step]) last[step] = { name: e.name, at: new Date(e.at).toISOString() };
+  }
+  return last;
 }
 
 /** Check one edit against the screens' rules, then apply it to the draft and note it for the change log. */
