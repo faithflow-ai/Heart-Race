@@ -1,7 +1,7 @@
 "use client";
 import { BigText } from "@/components/BigText";
 import { CELL_KEYS, cellKey, cellLabel, cellRegions, cellSegments, parseCell } from "@/sim/cells";
-import { Fragment, Suspense, useState } from "react";
+import { Fragment, Suspense, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api, fmtShort, money, num } from "@/components/client";
@@ -87,6 +87,12 @@ function Learn({ id }: { id: string }) {
 /** Number input that shows thousands separators (500,000) except while you type. */
 function NumIn({ value, onChange, min = 0, disabled }: { value: number | null | undefined; onChange: (v: number | null) => void; step?: number; min?: number; disabled?: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const ref = useRef<HTMLInputElement>(null);
+  const editing = draft !== null;
+  // Dropping the commas on focus clears the browser's selection. Select the number again, so tabbing in and typing replaces it.
+  useLayoutEffect(() => {
+    if (editing) ref.current?.select();
+  }, [editing]);
   const shown = draft ?? (value === null || value === undefined ? "" : value.toLocaleString("en-US", { maximumFractionDigits: 2 }));
   return (
     <input
@@ -95,6 +101,7 @@ function NumIn({ value, onChange, min = 0, disabled }: { value: number | null | 
       className="num-in"
       disabled={disabled}
       value={shown}
+      ref={ref}
       onFocus={() => setDraft(value === null || value === undefined ? "" : String(value))}
       onBlur={() => setDraft(null)}
       onChange={(e) => {
