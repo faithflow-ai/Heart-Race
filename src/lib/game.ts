@@ -420,7 +420,7 @@ export async function processCurrentRound(g: GameRow) {
     // Keep the weekly rhythm: the next deadline is the first one after the old deadline (or now, if later).
     const base = new Date(Math.max(Date.now(), g.deadline ? new Date(g.deadline).getTime() : 0));
     const deadline = done ? null : nextDeadline(base, g.deadline_weekday, g.deadline_time, g.timezone).toISOString();
-    await q("update games set current_round = $1, status = $2, deadline = $3, processing_at = null where id = $4", [next, done ? "done" : g.status === "setup" ? "active" : g.status, deadline, g.id]);
+    await q("update games set current_round = $1, status = $2, deadline = $3, processing_at = null where id = $4", [next, done ? "done" : g.status === "setup" && round === 0 ? "active" : g.status, deadline, g.id]);
     return result;
   } catch (e) {
     await q("update games set processing_at = null where id = $1", [g.id]);
