@@ -115,7 +115,7 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
       return {
         study,
         title,
-        intro: "What typical buyers expect to pay, and the ceiling, by region. The ceiling is a hard limit: at or above it, nobody in that segment buys. Demand already falls off steeply as a price nears it. Ceilings are rounded down to the nearest $10.",
+        intro: "What typical buyers expect to pay, and the ceiling, by region. The ceiling is a hard limit: at or above it, nobody in that segment buys. Demand already falls off steeply as a price nears it. Ceilings are rounded down to the nearest $10. Typical prices are for a typical product: buyers accept a somewhat higher price for one that gives them more of what they care about, and expect to pay less for one that misses. The ceiling is the same for every product.",
         tables: [
           {
             title: "Typical price / ceiling",

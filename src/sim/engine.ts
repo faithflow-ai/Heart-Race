@@ -24,7 +24,7 @@ import {
   RULES_VERSION,
   MARKET_REACH_POWER,
 } from "./config";
-import { AWARENESS, CAMPAIGN, CHANNEL_PUSH, DEMAND_MODEL, REGION_PROFILES, SATISFACTION, SEGMENT_PROFILES, TRADE_PROMO } from "./market";
+import { AWARENESS, CAMPAIGN, CHANNEL_PUSH, DEMAND_MODEL, REGION_PROFILES, SATISFACTION, SEGMENT_PROFILES, TRADE_PROMO, VALUE_PRICE } from "./market";
 import { cellPromo, claimIsTrue, emptyMedia, normalizeDecision, quote, regionIds, specProblems, unitCostAt } from "./product";
 import { mulberry32, hashString } from "./rng";
 import { fit } from "./fit";
@@ -89,8 +89,16 @@ export function maxPrice(seg: SegmentId, region: RegionId) {
   return SEGMENT_PROFILES[seg].maxPrice * REGION_PROFILES[region].priceLevel;
 }
 
-export function priceFactor(seg: SegmentId, region: RegionId, price: number): number {
-  const ref = refPrice(seg, region);
+/** How far a product's value to a segment moves the price its buyers expect (1 = the segment's usual price). */
+export function valueLift(seg: SegmentId, productFit: number): number {
+  const V = VALUE_PRICE;
+  const step = (productFit / V.bestFit[seg] - V.typicalValue) / (V.bestValue - V.typicalValue);
+  return 1 + Math.max(-V.maxCut, Math.min(V.maxLift, step * V.maxLift));
+}
+
+/** Price appeal. lift moves the expected price with the product's value; the ceiling stays where it is. */
+export function priceFactor(seg: SegmentId, region: RegionId, price: number, lift = 1): number {
+  const ref = refPrice(seg, region) * lift;
   const max = maxPrice(seg, region);
   if (price <= 0) return 0;
   // Hard ceiling: nobody buys at or above the most the segment will pay.
@@ -520,7 +528,7 @@ export function processRound(input: ProcessInput): RoundResult {
             const av = availability(fs, r, s, trade);
             if (av.total <= 0) continue;
             const ft = fit(ps.spec, s);
-            const pf = priceFactor(s, r, plan.price);
+            const pf = priceFactor(s, r, plan.price, valueLift(s, ft));
             // Buyers who shop in a partner channel meet the brand at the shelf when trade promotion pays for push.
             const adAw = fs.awareness[pid][r]![s] ?? 0;
             const totA = Object.values(av.byChannel).reduce((a, b) => a + (b ?? 0), 0);
@@ -870,7 +878,7 @@ export function processRound(input: ProcessInput): RoundResult {
       const u = pr.reduce((a, x) => a + x.units, 0);
       if (u <= 0) continue;
       const wFit = pr.reduce((a, x) => a + x.fit * x.units, 0) / u;
-      const wPrice = pr.reduce((a, x) => a + Math.min(1, refPrice(x.segment, x.region) / x.price) * x.units, 0) / u;
+      const wPrice = pr.reduce((a, x) => a + Math.min(1, (refPrice(x.segment, x.region) * valueLift(x.segment, x.fit)) / x.price) * x.units, 0) / u;
       const honesty = Math.max(0, 1 - SATISFACTION.falseClaimPenalty * (falseClaims[f.id]?.[pid] ?? 0));
       const sup = rep.supply.filter((y) => y.productId === pid);
       const want = sup.reduce((a, y) => a + y.demand, 0);

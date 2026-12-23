@@ -122,7 +122,7 @@ export const STUDY_INFO: Record<string, { answers: string; contents: string; whe
   },
   price: {
     answers: "What do typical buyers expect to pay, and what is the most anyone will pay?",
-    contents: "For each segment and region: the typical price and the price ceiling. At or above the ceiling nobody in that segment buys.",
+    contents: "For each segment and region: the typical price and the price ceiling. Buyers accept a somewhat higher price for a product that gives them more of what they care about. At or above the ceiling nobody in that segment buys.",
     when: "Before you set prices (from Round 1), and when you plan a Good/Better/Best price ladder.",
     concept: "Value-based pricing, reference prices and price sensitivity.",
   },
