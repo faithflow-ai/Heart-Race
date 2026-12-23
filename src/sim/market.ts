@@ -174,15 +174,15 @@ export const FIT_WEIGHTS = {
 /**
  * Price follows value (rules 1.2, Victor, Dec 22 2026): the price a segment's buyers expect moves with how much
  * the product gives them of what they care about (its fit). Features they don't care about earn nothing.
- *   value = fit / bestFit for the segment; a product at typicalValue is expected at the segment's usual price,
- *   bestValue or more at maxLift above it, and weaker products below it, down to -maxCut.
+ *   value = fit / bestFit for the segment; a product up to typicalValue is expected at the segment's usual price,
+ *   rising to maxLift above it at bestValue. Weaker products get no price penalty: buyers already choose them
+ *   less because the fit is lower, so a fairly priced basic product stays competitive.
  * The price ceiling doesn't move, so the Price study's "nobody buys at or above it" stays true.
  */
 export const VALUE_PRICE = {
   typicalValue: 0.92,
   bestValue: 1,
   maxLift: 0.1,
-  maxCut: 0.15,
   /** Highest fit any buildable product reaches in each segment. A test recomputes these, so update them if wants or fit weights change. */
   bestFit: { budget: 0.896, wellness: 0.944, older: 0.9441, fitness: 0.96, business: 1 } as Record<SegmentId, number>,
 };

@@ -28,12 +28,14 @@ describe("price follows value (rules 1.2)", () => {
     }
   });
 
-  it("the best product earns a higher price, a typical one the usual price, a poor match a lower one", () => {
+  it("the best product earns a higher price, everything else the usual price", () => {
     for (const s of SEGMENTS) {
       const best = VALUE_PRICE.bestFit[s.id];
       expect(valueLift(s.id, best)).toBeCloseTo(1.1);
       expect(valueLift(s.id, best * 0.92)).toBeCloseTo(1);
-      expect(valueLift(s.id, best * 0.5)).toBeCloseTo(0.85);
+      expect(valueLift(s.id, best * 0.96)).toBeCloseTo(1.05);
+      expect(valueLift(s.id, best * 0.86)).toBe(1);
+      expect(valueLift(s.id, best * 0.5)).toBe(1);
     }
   });
 
@@ -42,7 +44,7 @@ describe("price follows value (rules 1.2)", () => {
     const gps: ProductSpec = { ...base, chip: "advanced", form: "watch", display: "color", battery: "d14", sensors: ["hr", "spo2", "gps", "stress"] };
     const lift = (p: ProductSpec, s: SegmentId) => valueLift(s, fit(p, s));
     expect(lift(gps, "fitness")).toBeGreaterThan(lift(base, "fitness"));
-    expect(lift(gps, "budget")).toBeLessThan(lift(base, "budget"));
+    expect(lift(gps, "budget")).toBe(1);
   });
 
   it("never sells at or above the published ceiling, however good the product", () => {

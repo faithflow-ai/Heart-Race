@@ -15,16 +15,22 @@ I'm checking a Heart Race update on https://heart-race.vercel.app. I'm signed in
 ```
 
 ## 3. What Claude tested (game engine only, not the live site)
-500 new seasons per setting, before and after. Eight teams each got a random pair of segments, a random product level and a random price level. A fair share is 12.5%.
+1,200 new seasons per version with market events on. Eight teams each got a random pair of buyer groups, a random product level and a random price. Every group used the same price steps; the dollars shown are Everyday Wellness examples (usual price $170). A fair share is 12.5%.
 
-| Team's product and price | Wins before | Wins after |
-|---|---|---|
-| Best product for its buyers, 15% above usual price (events on / off) | 4% / 5% | 22% / 28% |
-| Good product at the usual price | 38% / 37% | 40% / 31% |
-| Basic product at the usual price | 31% / 12% | 8% / 1% |
-| Basic product, 15% above usual price | 3% / 0% | 0% / 0% |
-| Teams serving Everyday Wellness | 21% / 20% | 18% / 17% |
+| Product (cost to build) and price | Today (1.1) | First version | Softened (1.2) |
+|---|---|---|---|
+| Basic ($49) at $153 | 30% | 27% | 29% |
+| Basic at $170 | 38% | 18% | 35% |
+| Basic at $196 | 12% | 2% | 8% |
+| Basic at $221 | 1% | 0% | 0% |
+| Good ($57) at $170 | 47% | 50% | 45% |
+| Good at $221 | 5% | 4% | 3% |
+| Best ($80) at $170 | 9% | 12% | 8% |
+| Best at $196 | 15% | 32% | 32% |
+| Best at $221 | 3% | 11% | 9% |
 
-- Clearly wrong products in Everyday Wellness (a budget band, a fitness watch) won none of their seasons, before or after, at any of five prices.
+- Why the first version hurt basic products: it lowered the price buyers expect for them (to about $158 in Everyday Wellness), so $170 counted as overpriced. Buyers already chose them less for the weaker features, so the same weakness counted twice.
+- With events off (600 seasons), a basic product at $170 wins 22% today, 6% in the first version and 20% softened.
+- Teams serving Everyday Wellness win 17% (19% today).
 - No product sells at or above the ceiling in the Price study, however good it is.
-- All 92 automated tests, the type check and the build pass.
+- All 92 automated tests and the type check pass.

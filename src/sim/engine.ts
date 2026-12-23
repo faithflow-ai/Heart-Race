@@ -93,7 +93,7 @@ export function maxPrice(seg: SegmentId, region: RegionId) {
 export function valueLift(seg: SegmentId, productFit: number): number {
   const V = VALUE_PRICE;
   const step = (productFit / V.bestFit[seg] - V.typicalValue) / (V.bestValue - V.typicalValue);
-  return 1 + Math.max(-V.maxCut, Math.min(V.maxLift, step * V.maxLift));
+  return 1 + Math.max(0, Math.min(V.maxLift, step * V.maxLift));
 }
 
 /** Price appeal. lift moves the expected price with the product's value; the ceiling stays where it is. */
