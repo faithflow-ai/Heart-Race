@@ -47,7 +47,7 @@ export interface SegmentProfile {
 
 export const SEGMENT_PROFILES: Record<SegmentId, SegmentProfile> = {
   budget: {
-    baseDemand: { na: 60_000, eu: 50_000, apac: 110_000, latam: 55_000 },
+    baseDemand: { na: 76_000, eu: 64_000, apac: 140_000, latam: 70_000 },
     growthPerRound: 0.03,
     refPrice: 79,
     maxPrice: 170,

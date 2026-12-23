@@ -48,7 +48,7 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
       return {
         study,
         title,
-        intro: "A first look at the wearables market: how big each buyer group is and what it roughly wants. Buy the detailed studies later for more.",
+        intro: "A first look at the wearables market: how big each buyer group is and what it roughly wants. Typical prices are a middle figure: what buyers expect to pay differs by region, higher in some and lower in others. Buy the detailed studies later for more.",
         tables: [
           {
             title: "Buyers per round (approximate units, all regions)",
