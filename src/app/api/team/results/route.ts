@@ -4,6 +4,7 @@ import { normalizeDecision } from "@/sim/product";
 import { studentContext } from "@/lib/access";
 import { handle } from "@/lib/http";
 import { one } from "@/lib/db";
+import { rivalMoves } from "@/sim/responses";
 import { realityCheck, segmentPanels, studentReport } from "@/lib/insights";
 
 /** A team's own reports for a round, plus the public leaderboard. */
@@ -25,6 +26,7 @@ export const GET = handle(async (req: Request) => {
     prevRank: round >= 2 && prevScore ? prevScore.rank : null,
     segments: round >= 1 ? segmentPanels(res, firms, firm.id, !!needs) : [],
     reality: round >= 1 ? realityCheck(res, firms, firm.id, res.decisions[firm.id]?.strategy?.positionMap, !!needs) : null,
+    rivalMoves: rivalMoves(res, prev, firm.id, firms),
     needsBought: !!needs,
     round,
     report: studentReport(res.reports[firm.id]),

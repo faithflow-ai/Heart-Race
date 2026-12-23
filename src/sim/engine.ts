@@ -28,6 +28,7 @@ import { AWARENESS, CAMPAIGN, CHANNEL_PUSH, DEMAND_MODEL, REGION_PROFILES, SATIS
 import { cellPromo, claimIsTrue, emptyMedia, normalizeDecision, quote, regionIds, specProblems, unitCostAt } from "./product";
 import { mulberry32, hashString } from "./rng";
 import { fit } from "./fit";
+import { findChallenges, headToHead } from "./responses";
 import { cellKey, cellSegments, targetCellsOf, type Cell } from "./cells";
 import { EVENT_RULES, eventSchedule, eventUnitCost, eventsForRound, isValueSegment, rivalFloor, type ActiveEvents } from "./events";
 
@@ -608,6 +609,15 @@ export function processRound(input: ProcessInput): RoundResult {
       }
     }
 
+    // Computer teams answering a student team: buyers there compare the two brands head to head.
+    const pressed = headToHead(Object.fromEntries(firms.filter((f) => f.isAi).map((f) => [f.id, decisions[f.id]])));
+    for (const x of rows) {
+      const k = pressed[`${rowFirm.get(x)}|${x.segment}|${x.region}`];
+      if (k === undefined) continue;
+      x.attractiveness *= k;
+      x.rivalFactor = k;
+    }
+
     // Split each segment-region's demand among reachable products.
     for (const s of segIds)
       for (const r of regionIds) {
@@ -999,7 +1009,8 @@ export function processRound(input: ProcessInput): RoundResult {
   const rival = ev.rival && rivalRows.length
     ? { name: EVENT_RULES.rival.brand, segment: ev.rival.segment, units: Math.round(rivalRows.reduce((a, x) => a + x.units, 0)), demand: Math.round(rivalRows.reduce((a, x) => a + x.demandUnits, 0)), byRegion: Object.fromEntries(regionIds.map((r) => [r, Math.round(rivalRows.filter((x) => x.region === r).reduce((a, x) => a + x.units, 0))])) as Partial<Record<RegionId, number>> }
     : undefined;
-  return { round, rulesVersion: RULES_VERSION, state, reports, scores, market: { demand, unitsByFirmSegment, pricesByFirm, ...(rival ? { rival } : {}) }, decisions };
+  const challenges = findChallenges({ round, reports, decisions }, input.prevResult, firms);
+  return { round, rulesVersion: RULES_VERSION, state, reports, scores, market: { demand, unitsByFirmSegment, pricesByFirm, ...(rival ? { rival } : {}), challenges }, decisions };
 }
 
 /** Buyers who chose this product before the team's own supply limit, not counting buyers who came over from a rival's stockout. */
@@ -1266,7 +1277,7 @@ function buildDrivers(now: ShareRow[], prev: ShareRow[], d: FirmDecision): FirmR
         const u = sel.reduce((a, x) => a + Math.max(1, x.units), 0);
         if (!sel.length) return null;
         const w = (k: keyof ShareRow) => sel.reduce((a, x) => a + (x[k] as number) * Math.max(1, x.units), 0) / u;
-        return { share: w("share"), fit: w("fit"), price: w("priceFactor"), awareness: w("awareness") + 0.1, availability: w("availability"), claims: w("claimFactor") };
+        return { share: w("share"), fit: w("fit"), price: w("priceFactor"), awareness: w("awareness") + 0.1, availability: w("availability"), claims: w("claimFactor"), rivals: sel.reduce((q, x) => q + (x.rivalFactor ?? 1) * Math.max(1, x.units), 0) / u };
       };
       const a = agg(now);
       if (!a) continue;
@@ -1277,6 +1288,7 @@ function buildDrivers(now: ShareRow[], prev: ShareRow[], d: FirmDecision): FirmR
             { name: "Awareness", change: a.awareness / b.awareness - 1 },
             { name: "Channel coverage", change: b.availability > 0 ? a.availability / b.availability - 1 : 0 },
             { name: "Ad message", change: a.claims / b.claims - 1 },
+            { name: "Rivals' moves", change: a.rivals / b.rivals - 1 },
           ]
         : [];
       out.push({ productId: pid, segment: s, shareNow: a.share, sharePrev: b?.share ?? 0, factors: factors.filter((x) => Math.abs(x.change) > 0.01).sort((x, y) => Math.abs(y.change) - Math.abs(x.change)) });

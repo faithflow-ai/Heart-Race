@@ -473,6 +473,8 @@ export async function projection(g: GameRow, firms: FirmRow[], latest: RoundResu
   const metas = firms.map((f) => firmMeta(f, round));
   const decisions: Record<string, FirmDecision | null> = {};
   for (const f of metas) decisions[f.id] = f.id === firmId ? draft : (latest?.state.firms[f.id]?.lastDecision ?? null);
+  // A computer team's answer to a student team lasts one round, so it isn't assumed to repeat.
+  for (const [id, d] of Object.entries(decisions)) if (d?.answer) decisions[id] = { ...d, answer: undefined };
   // Round 1: nobody has sold yet, so "repeat last round" would mean an empty market. Fill in each rival with a
   // typical launch plan from the AI rivals' logic (a different seed, so it isn't the AI's actual move).
   if (round === 1 && latest)

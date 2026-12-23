@@ -2,7 +2,8 @@
  * AI rivals. They play by the same rules and engine as student teams; only
  * their decision logic differs. Level runs 0-10: higher levels design better
  * products, price closer to what buyers will pay, read results and adapt.
- * Style gives each rival a recognisable personality.
+ * Style gives each rival a recognisable personality. When a student team wins buyers
+ * from them, one or two of them answer the next round (see responses.ts).
  */
 import {
   CHANNELS,
@@ -22,13 +23,14 @@ import {
   studyFromRound,
 } from "./config";
 import { CHANNEL_PUSH, REGION_PROFILES, SEGMENT_PROFILES } from "./market";
-import { baseDemand, refPrice } from "./engine";
+import { baseDemand, normalMargin, refPrice } from "./engine";
+import { RIVAL_RESPONSE, planAnswers, priceNow } from "./responses";
 import { emptyDecision, newProduct, normalizeDecision, quote, regionIds, supportedClaims, unitCostAt } from "./product";
 import { hashString, mulberry32 } from "./rng";
 import { fit } from "./fit";
 import { eventSchedule } from "./eventSchedule";
-import { eventUnitCost } from "./events";
-import type { FirmDecision, FirmMeta, GameState, ProductSpec, RoundResult, Tier } from "./types";
+import { EVENT_RULES, eventUnitCost } from "./events";
+import type { FirmDecision, FirmMeta, GameState, ProductSpec, ProductState, RoundResult, Tier } from "./types";
 
 /** Lowest skill a premium rival plays its design and prices at (0-1). */
 const AI_PREMIUM_STEADY = 0.6;
@@ -65,6 +67,12 @@ export function aiDecide(firm: FirmMeta, ctx: AiContext): FirmDecision {
   d.research = [];
   d.capacityExpansion = 0;
   d.products.forEach((p) => (p.commission = false));
+  // How this firm answers a student team that won its buyers last round (computer teams only).
+  const answer = firm.isAi ? planAnswers(ctx.prevResult, ctx.firms)[firm.id] : undefined;
+  const matched = d.matched ?? {};
+  delete d.answer;
+  delete d.matched;
+  if (answer) d.answer = answer;
 
   // --- Strategy and targets ------------------------------------------------
   if (!last) {
@@ -157,6 +165,7 @@ export function aiDecide(firm: FirmMeta, ctx: AiContext): FirmDecision {
     d.research = ["competitors"];
     promoBudget -= 35_000;
   }
+  if (answer && answer.kind !== "price") promoBudget *= 1 + RIVAL_RESPONSE.promoExtra;
   promoBudget = Math.max(0, promoBudget);
 
   // --- Price, promotion, production ----------------------------------------
@@ -166,7 +175,19 @@ export function aiDecide(firm: FirmMeta, ctx: AiContext): FirmDecision {
   });
   const cells: { p: ProductSpec; r: RegionId; w: number }[] = [];
   for (const p of active) for (const r of regionIds) if (d.regions[r].enter) cells.push({ p, r, w: baseDemand(p.targetSegment, r, ctx.round) });
+  // An answer moves promotion toward the buyers being defended or attacked.
+  if (answer && answer.kind !== "price") for (const c of cells) if (c.p.id === answer.productId && c.r === answer.region) c.w *= RIVAL_RESPONSE.promoWeight;
   const wTot = cells.reduce((a, c) => a + c.w, 0) || 1;
+
+  // What a unit costs this round, with any market events in force (a price match never goes below it).
+  const sched0 = eventSchedule(ctx.settings);
+  const inForce = {
+    chip: sched0.chip !== null && ctx.round >= sched0.chip && ctx.round < sched0.chip + EVENT_RULES.chip.rounds,
+    chipAlloc: {},
+    rival: null,
+    tariff: sched0.tariff !== null && ctx.round >= sched0.tariff,
+  };
+  const unitCostNow = (ps: ProductState) => eventUnitCost(unitCostAt(ps.quotedUnitCost, ps.cumUnits, ctx.round, ps.briefedRound), ps.quotedUnitCost, ps.spec, inForce);
 
   const prevSupply = ctx.prevResult?.reports[firm.id]?.supply ?? [];
   let totalProd = 0;
@@ -185,6 +206,7 @@ export function aiDecide(firm: FirmMeta, ctx: AiContext): FirmDecision {
     // Market events: rivals pass on part of an industry-wide cost rise the round it starts.
     // (Most of the extra cost per unit, in dollars; sharper rivals pass on more.)
     const ps0 = fs?.products[p.id];
+    let costRise = 0;
     if (old?.price && old.price > 0 && ps0) {
       const sched = eventSchedule(ctx.settings);
       const startsNow = sched.tariff === ctx.round || (sched.chip === ctx.round && ps0.spec.chip !== "basic");
@@ -192,9 +214,25 @@ export function aiDecide(firm: FirmMeta, ctx: AiContext): FirmDecision {
         const only = { chip: sched.chip === ctx.round, chipAlloc: {}, rival: null, tariff: sched.tariff === ctx.round };
         const before = unitCostAt(ps0.quotedUnitCost, ps0.cumUnits, ctx.round, ps0.briefedRound);
         const extra = eventUnitCost(before, ps0.quotedUnitCost, ps0.spec, only) - before;
-        price += extra * (0.8 + 0.4 * skill);
+        costRise = extra * (0.8 + 0.4 * skill);
+        price += costRise;
       }
     }
+    // Matching a student team's price cut, and going back up once that team does.
+    const key = `${p.id}|${r}`;
+    const usual = price;
+    let held = matched[key] && { ...matched[key], usual: matched[key].usual + costRise };
+    if (answer?.kind === "price" && answer.productId === p.id && answer.region === r && answer.theirPrice !== undefined && ps0 && old) {
+      const k = RIVAL_RESPONSE.matchBase + RIVAL_RESPONSE.matchBySkill * skill;
+      const floor = (unitCostNow(ps0) * (1 + RIVAL_RESPONSE.minMarkup)) / (1 - normalMargin([p.targetSegment]));
+      const target = Math.max(floor, costRise + old.price * (1 - Math.min(RIVAL_RESPONSE.maxCut, k * (answer.theirCut ?? 0))));
+      if (target < price) price = target;
+      held = { firmId: answer.firmId, segment: answer.segment, theirPrice: answer.theirPrice, usual: held?.usual ?? usual };
+    } else if (held && ctx.prevResult && old) {
+      const theirs = priceNow(ctx.prevResult, held.firmId, held.segment, r);
+      if (theirs === null || theirs >= held.theirPrice * (1 + RIVAL_RESPONSE.priceRecovery)) price = Math.max(price, Math.min(held.usual, old.price * (1 + RIVAL_RESPONSE.maxRaise)));
+    }
+    if (held && price < held.usual * 0.99) (d.matched ??= {})[key] = held;
     price = Math.max(29, Math.round(price) - 0.01);
     let forecast: number;
     if (sup && sup.demand > 0) forecast = sup.demand * (1.03 + noise(0.2));
@@ -203,6 +241,8 @@ export function aiDecide(firm: FirmMeta, ctx: AiContext): FirmDecision {
       const f = ps ? fit(ps.spec, p.targetSegment) : 0.6;
       forecast = baseDemand(p.targetSegment, r, ctx.round) * 0.2 * f * (1 + noise(0.5));
     }
+    // A price match brings more buyers, so plan for them.
+    if (d.answer?.kind === "price" && d.answer.productId === p.id && d.answer.region === r && old?.price && price < old.price) forecast *= old.price / price;
     forecast = Math.max(0, Math.round(forecast));
     const inv = (fs?.inventory[p.id]?.[r] ?? []).reduce((a, l) => a + l.units, 0);
     const production = Math.max(0, Math.round(forecast * (1.05 + noise(0.25)) - inv));
