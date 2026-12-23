@@ -401,7 +401,7 @@ Thread: "Find out why premium almost always wins". Report: https://claude.ai/art
 
 ## Dec 22: Computer teams that respond (rules 1.3)
 Thread: "Make computer teams respond to rivals". Victor (Dec 22): "let's make sure that the computer teams do respond accordingly."
-- [P1] [BUILT, merge after the Dec 28 pilot and after PR 49, raises RULES_VERSION to 1.3] When a student team wins buyers from computer teams, one or two of them answer the next round, using only scored results. Low-cost rivals cut their price too, premium rivals hold their price and promote harder, followers go after the team's best customers. Students see what rivals changed on Results ("Rival moves in your markets", no amounts or reasons). The instructor sees who answered and why on the team page (Event response tab). Balance barely moves (npm run response-check).
+- [P1] [BUILT, PR 51, merge after the Dec 28 pilot and after PRs 48, 49 and 50, raises RULES_VERSION to 1.3] When a student team wins buyers from computer teams, one or two of them answer the next round, using only scored results. Low-cost rivals cut their price too, premium rivals hold their price and promote harder, followers go after the team's best customers. Students see what rivals changed on Results ("Rival moves in your markets", no amounts or reasons). The instructor sees who answered and why on the team page (Event response tab). Balance barely moves (npm run response-check).
 - [P1] [BUILT, same PR] Wording: one sentence each in the briefing (The competition), the Round 5 lesson and the FAQ says rivals may respond.
 
 ## Dec 22: Playtest for the Dec 28 fast-play pilot

@@ -1,6 +1,6 @@
 # Test steps: computer teams answer student teams (rules 1.3)
 
-**Merge only after the Dec 28 pilot is over, and after PR 49.** Suggested order: PR 48, then PR 49, then this one. It changes how computer teams play as soon as it's merged. Any class still playing uses the new rules from its next round. Finished rounds keep their scores.
+**Merge only after the Dec 28 pilot is over, and after PRs 48, 49 and 50.** Merge order: PR 48, PR 49, PR 50 (How buyers see you), then this one, PR 51. It changes how computer teams play as soon as it's merged. Any class still playing uses the new rules from its next round. Finished rounds keep their scores.
 
 ## 1. Two-minute live check (after Vercel finishes deploying)
 1. Open https://heart-race.vercel.app and sign in as the instructor.
@@ -27,3 +27,4 @@ I'm checking a Heart Race update on https://heart-race.vercel.app. I'm signed in
 - **Effect of one answer:** a team cuts its prices 12% in Round 3 (4 student and 4 computer teams, 200 seasons). Where a computer team answered on price, the team had 12.8% more buyers in Round 4 if nobody answered, and 4.3% more with the answer.
 - **Full class on real Postgres:** Practice to Final through the app. Student pages carry none of the computer teams' reasons or plans.
 - 99 of 99 automated tests, the type check and the build pass.
+- **All four pull requests together (48, 49, 50, 51, merged in that order on a test copy):** no conflicts, 108 of 108 tests pass, and two full classes, Practice to Final, played through the app on real Postgres. In those two classes the computer teams answered with promotion; price matches were tested in the game engine only.
