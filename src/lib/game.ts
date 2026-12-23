@@ -335,6 +335,11 @@ export function budgetEstimate(g: GameRow, latest: RoundResult | null, firmId: s
   return { carried, release, earned, available, research, promotion, remaining: available - research - promotion, futureReleases, limit, loan: fs?.loan ?? 0, capital: fs?.capital ?? s.startingCapital, capacity: (fs?.capacity ?? 0) + (fs?.pendingCapacity ?? 0) || 70_000 };
 }
 
+/** Has the team bought Customer needs by this round? It unlocks each segment's ideal area on the positioning maps. */
+export async function hasNeedsStudy(firmId: string, round: number): Promise<boolean> {
+  return !!(await one("select 1 as x from research_reports where firm_id = $1 and study = 'needs' and round <= $2 limit 1", [firmId, round]));
+}
+
 export async function buyStudy(g: GameRow, firmId: string, user: User, study: StudyId) {
   if (user.role === "instructor") throw new HttpError(403, "View as student is read-only.");
   const st = STUDIES[study];
@@ -356,7 +361,7 @@ export async function buyStudy(g: GameRow, firmId: string, user: User, study: St
   }
   await q("insert into change_log (firm_id, round, user_id, path, old_value, new_value) values ($1,$2,$3,'research',null,$4)", [firmId, round, user.id, JSON.stringify(study)]);
   const firms = (await getFirms(g.id)).map((f) => firmMeta(f, round));
-  const report = generateStudy(study, { round, firmId, firms, latest });
+  const report = generateStudy(study, { round, firmId, firms, latest, needsBought: await hasNeedsStudy(firmId, round) });
   await q("insert into research_reports (firm_id, round, study, data, bought_by) values ($1,$2,$3,$4,$5) on conflict do nothing", [firmId, round, study, JSON.stringify(report), user.id]);
   return report;
 }

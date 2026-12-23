@@ -1,6 +1,7 @@
 /**
- * Positioning map: where buyers see a product on one buying criterion, 0 (low) to 1 (high).
+ * Positioning map: where a product sits on one buying criterion, 0 (low) to 1 (high).
  * Built only from what a product visibly is (its components and price), so it's safe to show.
+ * What buyers think of it is a separate, server-only step: buyerView.ts.
  */
 import { CLAIMS, type ClaimId } from "./config";
 import { effectiveBattery } from "./product";
@@ -55,6 +56,11 @@ export function perceived(p: ProductSpec, axis: ClaimId, price: number): number 
     case "platform":
       return clamp((p.subscriptionPrice > 0 ? 0.6 : 0.15) + (p.display === "color" ? 0.15 : 0) + CHIP[p.chip] * 0.15);
   }
+}
+
+/** A position on a criterion, in words. */
+export function positionWord(v: number): string {
+  return v < 0.2 ? "Low" : v < 0.4 ? "Below the middle" : v <= 0.6 ? "Middle" : v <= 0.8 ? "Above the middle" : "High";
 }
 
 export interface PositionDot {
