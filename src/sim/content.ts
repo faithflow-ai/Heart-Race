@@ -88,6 +88,11 @@ export const STUDY_METHODS: Record<string, { measured: string; covers: string; p
     covers: "Your own products after the last round processed, plus an industry average weighted by units sold.",
     precision: "Exact from the model, to the nearest percent. It is an index, not a survey of individual buyers.",
   },
+  perception: {
+    measured: "Where buyers place each product on the ten positioning criteria, such as price, battery life or design.",
+    covers: "Buyers in the segment-and-region boxes you targeted, after the last round processed. Your products and every rival product sold to those buyers. The new entrant isn't covered.",
+    precision: "Approximate positions, shown on a map and in words. Rivals are shown only as buyers see them, not as they really are.",
+  },
   competitors: {
     measured: "Every firm's products, prices and share of units sold by segment, plus estimated promotion spending.",
     covers: "All firms, including a new entrant once it arrives, for the last round processed.",
@@ -146,6 +151,13 @@ export const STUDY_INFO: Record<string, { answers: string; contents: string; whe
     when: "From Round 2, especially after a price change, a stockout or a flagged ad claim.",
     concept: "Customer satisfaction, loyalty and word of mouth.",
     beyondFree: "The Results tab already shows each of your products' satisfaction. This study adds the industry average, so you can see how you compare.",
+  },
+  perception: {
+    answers: "How do your target buyers picture your products and your rivals', and does it match where you meant to stand?",
+    contents: "A map on any two of the ten positioning criteria: where you placed each product, what its components and price suggest, and how buyers see it, next to how they see every rival. A table says in words what shaped their picture. It also shows each segment's ideal area if you have the Customer needs study.",
+    when: "From Round 2, when you review your positioning, your ad claims or your price.",
+    concept: "Perceived vs. intended positioning: a brand's position is the one buyers hold in their minds.",
+    beyondFree: "The Results tab already compares your positioning map with what your components and prices suggest. This study adds what buyers think, which also depends on awareness, ad claims and satisfaction.",
   },
   competitors: {
     answers: "What do rivals sell, at what price, and how much of each segment did they win?",

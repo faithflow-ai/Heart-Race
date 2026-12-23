@@ -1,7 +1,8 @@
 /** Server-side numbers for the Results screen: segment panels, actual vs. potential share, the positioning reality check. */
 import { CLAIMS, SEGMENTS, type ClaimId, type SegmentId } from "@/sim/config";
 import { SEGMENT_PROFILES } from "@/sim/market";
-import { perceived, priceScore, type PositionMap } from "@/sim/perception";
+import { perceived, type PositionMap } from "@/sim/perception";
+import { ideal } from "@/sim/buyerView";
 import type { FirmReport, RoundResult } from "@/sim/types";
 
 type FirmLite = { id: string; name: string; is_ai: boolean };
@@ -55,7 +56,7 @@ export function segmentPanels(res: RoundResult, firms: FirmLite[], me: string, n
   });
 }
 
-/** Where buyers actually see products on the team's two axes, plus segment ideal areas if the team bought Customer needs. */
+/** Where products sit, from components and prices, on the team's two axes, plus segment ideal areas if the team bought Customer needs. */
 export function realityCheck(res: RoundResult, firms: FirmLite[], me: string, map: PositionMap | undefined, needsBought: boolean) {
   if (!map?.x || !map?.y) return null;
   const ax = map.x as ClaimId, ay = map.y as ClaimId;
@@ -73,31 +74,6 @@ export function realityCheck(res: RoundResult, firms: FirmLite[], me: string, ma
   }
   const segments = needsBought ? SEGMENTS.map((s) => ({ id: s.id, name: s.name, x: ideal(s.id, ax), y: ideal(s.id, ay) })) : [];
   return { x: ax, y: ay, products, segments };
-}
-
-/** A segment's ideal spot on one axis, from its hidden wants, rounded to a fuzzy area. */
-function ideal(seg: SegmentId, axis: ClaimId): number {
-  const sp = SEGMENT_PROFILES[seg];
-  const w = sp.wants;
-  const best = <K extends string>(r: Record<K, number>, score: Record<K, number>) => {
-    const k = (Object.keys(r) as K[]).reduce((a, b) => (r[b] > r[a] ? b : a));
-    return score[k];
-  };
-  let v = 0.5;
-  switch (axis) {
-    case "price": v = priceScore(sp.refPrice); break;
-    case "battery": v = best(w.battery, { d2: 0.15, d7: 0.55, d14: 0.92 }); break;
-    case "sleep": v = 0.1 + 0.8 * Math.max(w.sensors.stress, w.sensors.temp * 0.8); break;
-    case "heart": v = 0.05 + 0.85 * Math.max(w.sensors.hr * 0.6, w.sensors.ecg); break;
-    case "safety": v = 0.08 + 0.8 * w.sensors.fall; break;
-    case "gps": v = 0.1 + 0.8 * Math.max(w.sensors.gps, w.chip.advanced * 0.6); break;
-    case "design": v = best(w.material, { plastic: 0.2, aluminum: 0.55, titanium: 0.85 }); break;
-    case "privacy": v = w.privacy.medical > w.privacy.standard ? 0.8 : 0.3; break;
-    case "water": v = w.water.swim > w.water.splash ? 0.8 : 0.3; break;
-    case "platform": v = 0.15 + 0.7 * Math.max(0, Math.min(1, 0.5 + w.subscription * 0.5)); break;
-  }
-  // Round to a tenth so the study shows an area, not an exact number.
-  return Math.max(0.05, Math.min(0.95, Math.round(v * 10) / 10));
 }
 
 /**
