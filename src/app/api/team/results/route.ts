@@ -1,8 +1,8 @@
 import { HttpError, requireUser } from "@/lib/auth";
-import { rivalMoves } from "@/sim/responses";
 import { getFirms, getResult, proFormaFor, settingsOf } from "@/lib/game";
 import { normalizeDecision } from "@/sim/product";
 import { studentContext } from "@/lib/access";
+import { rivalMoves } from "@/sim/responses";
 import { handle } from "@/lib/http";
 import { one } from "@/lib/db";
 import { realityCheck, segmentPanels, studentReport } from "@/lib/insights";
