@@ -41,12 +41,14 @@ export function BuyerViewMap({ data }: { data: BuyerView }) {
   const mine = data.products.map((p) => ({ id: p.id, label: p.name, ...at(p.seen)!, fact: at(p.product)!, plan: at(p.meant) }));
   const rivals = spread(data.rivals.map((r) => ({ ...r, ...at(r.seen)! })), mine, 19);
   const rivalFirms = [...new Map(rivals.map((r) => [r.firm, r.firmName])).entries()];
-  // Labels go above each red dot; if two would collide, the later one moves below its dot.
+  // Labels go near each red dot, in the first spot above or below that covers nothing.
   const placed: { x: number; y: number; w: number }[] = [];
+  // Everything a label shouldn't cover: rivals, and each product's ring, diamond and dot.
+  const marks: Spot[] = [...rivals, ...mine.flatMap((p) => [p, p.fact, ...(p.plan ? [p.plan] : [])])];
   const labelPos = (x: number, y: number, text: string) => {
     const w = text.length * 6.2;
-    const hits = (ly: number) => placed.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - ly) < 14) || rivals.some((r) => Math.abs(r.x - x) < w / 2 + 9 && Math.abs(r.y - ly + 4) < 15);
-    const ly = [y - 14, y + 23, y - 30, y + 38].find((c) => !hits(c)) ?? y - 14;
+    const hits = (ly: number) => placed.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - ly) < 14) || marks.some((r) => Math.abs(r.x - x) < w / 2 + 9 && Math.abs(r.y - ly + 4) < 14);
+    const ly = [y - 14, y + 23, y - 30, y + 38, y - 46, y + 54].find((c) => !hits(c)) ?? y - 14;
     placed.push({ x, y: ly, w });
     return ly;
   };
