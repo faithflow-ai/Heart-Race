@@ -24,10 +24,11 @@ import {
   RULES_VERSION,
   MARKET_REACH_POWER,
 } from "./config";
-import { AWARENESS, CAMPAIGN, CHANNEL_PUSH, DEMAND_MODEL, REGION_PROFILES, SATISFACTION, SEGMENT_PROFILES, TRADE_PROMO } from "./market";
+import { AWARENESS, CAMPAIGN, CHANNEL_PUSH, DEMAND_MODEL, REGION_PROFILES, SATISFACTION, SEGMENT_PROFILES, TRADE_PROMO, VALUE_PRICE } from "./market";
 import { cellPromo, claimIsTrue, emptyMedia, normalizeDecision, quote, regionIds, specProblems, unitCostAt } from "./product";
 import { mulberry32, hashString } from "./rng";
 import { fit } from "./fit";
+import { findChallenges, headToHead } from "./responses";
 import { cellKey, cellSegments, targetCellsOf, type Cell } from "./cells";
 import { EVENT_RULES, eventSchedule, eventUnitCost, eventsForRound, isValueSegment, rivalFloor, type ActiveEvents } from "./events";
 
@@ -89,8 +90,16 @@ export function maxPrice(seg: SegmentId, region: RegionId) {
   return SEGMENT_PROFILES[seg].maxPrice * REGION_PROFILES[region].priceLevel;
 }
 
-export function priceFactor(seg: SegmentId, region: RegionId, price: number): number {
-  const ref = refPrice(seg, region);
+/** How far a product's value to a segment moves the price its buyers expect (1 = the segment's usual price). */
+export function valueLift(seg: SegmentId, productFit: number): number {
+  const V = VALUE_PRICE;
+  const step = (productFit / V.bestFit[seg] - V.typicalValue) / (V.bestValue - V.typicalValue);
+  return 1 + Math.max(0, Math.min(V.maxLift, step * V.maxLift));
+}
+
+/** Price appeal. lift moves the expected price with the product's value; the ceiling stays where it is. */
+export function priceFactor(seg: SegmentId, region: RegionId, price: number, lift = 1): number {
+  const ref = refPrice(seg, region) * lift;
   const max = maxPrice(seg, region);
   if (price <= 0) return 0;
   // Hard ceiling: nobody buys at or above the most the segment will pay.
@@ -520,7 +529,7 @@ export function processRound(input: ProcessInput): RoundResult {
             const av = availability(fs, r, s, trade);
             if (av.total <= 0) continue;
             const ft = fit(ps.spec, s);
-            const pf = priceFactor(s, r, plan.price);
+            const pf = priceFactor(s, r, plan.price, valueLift(s, ft));
             // Buyers who shop in a partner channel meet the brand at the shelf when trade promotion pays for push.
             const adAw = fs.awareness[pid][r]![s] ?? 0;
             const totA = Object.values(av.byChannel).reduce((a, b) => a + (b ?? 0), 0);
@@ -598,6 +607,15 @@ export function processRound(input: ProcessInput): RoundResult {
           for (const x of cell) x.attractiveness *= Math.max(0.5, Math.min(1.8, Math.pow(price / x.price, k)));
         }
       }
+    }
+
+    // Computer teams answering a student team: buyers there compare the two brands head to head.
+    const pressed = headToHead(Object.fromEntries(firms.filter((f) => f.isAi).map((f) => [f.id, decisions[f.id]])));
+    for (const x of rows) {
+      const k = pressed[`${rowFirm.get(x)}|${x.segment}|${x.region}`];
+      if (k === undefined) continue;
+      x.attractiveness *= k;
+      x.rivalFactor = k;
     }
 
     // Split each segment-region's demand among reachable products.
@@ -870,7 +888,7 @@ export function processRound(input: ProcessInput): RoundResult {
       const u = pr.reduce((a, x) => a + x.units, 0);
       if (u <= 0) continue;
       const wFit = pr.reduce((a, x) => a + x.fit * x.units, 0) / u;
-      const wPrice = pr.reduce((a, x) => a + Math.min(1, refPrice(x.segment, x.region) / x.price) * x.units, 0) / u;
+      const wPrice = pr.reduce((a, x) => a + Math.min(1, (refPrice(x.segment, x.region) * valueLift(x.segment, x.fit)) / x.price) * x.units, 0) / u;
       const honesty = Math.max(0, 1 - SATISFACTION.falseClaimPenalty * (falseClaims[f.id]?.[pid] ?? 0));
       const sup = rep.supply.filter((y) => y.productId === pid);
       const want = sup.reduce((a, y) => a + y.demand, 0);
@@ -991,7 +1009,8 @@ export function processRound(input: ProcessInput): RoundResult {
   const rival = ev.rival && rivalRows.length
     ? { name: EVENT_RULES.rival.brand, segment: ev.rival.segment, units: Math.round(rivalRows.reduce((a, x) => a + x.units, 0)), demand: Math.round(rivalRows.reduce((a, x) => a + x.demandUnits, 0)), byRegion: Object.fromEntries(regionIds.map((r) => [r, Math.round(rivalRows.filter((x) => x.region === r).reduce((a, x) => a + x.units, 0))])) as Partial<Record<RegionId, number>> }
     : undefined;
-  return { round, rulesVersion: RULES_VERSION, state, reports, scores, market: { demand, unitsByFirmSegment, pricesByFirm, ...(rival ? { rival } : {}) }, decisions };
+  const challenges = findChallenges({ round, reports, decisions }, input.prevResult, firms);
+  return { round, rulesVersion: RULES_VERSION, state, reports, scores, market: { demand, unitsByFirmSegment, pricesByFirm, ...(rival ? { rival } : {}), challenges }, decisions };
 }
 
 /** Buyers who chose this product before the team's own supply limit, not counting buyers who came over from a rival's stockout. */
@@ -1258,7 +1277,7 @@ function buildDrivers(now: ShareRow[], prev: ShareRow[], d: FirmDecision): FirmR
         const u = sel.reduce((a, x) => a + Math.max(1, x.units), 0);
         if (!sel.length) return null;
         const w = (k: keyof ShareRow) => sel.reduce((a, x) => a + (x[k] as number) * Math.max(1, x.units), 0) / u;
-        return { share: w("share"), fit: w("fit"), price: w("priceFactor"), awareness: w("awareness") + 0.1, availability: w("availability"), claims: w("claimFactor") };
+        return { share: w("share"), fit: w("fit"), price: w("priceFactor"), awareness: w("awareness") + 0.1, availability: w("availability"), claims: w("claimFactor"), rivals: sel.reduce((q, x) => q + (x.rivalFactor ?? 1) * Math.max(1, x.units), 0) / u };
       };
       const a = agg(now);
       if (!a) continue;
@@ -1269,6 +1288,7 @@ function buildDrivers(now: ShareRow[], prev: ShareRow[], d: FirmDecision): FirmR
             { name: "Awareness", change: a.awareness / b.awareness - 1 },
             { name: "Channel coverage", change: b.availability > 0 ? a.availability / b.availability - 1 : 0 },
             { name: "Ad message", change: a.claims / b.claims - 1 },
+            { name: "Rivals' moves", change: a.rivals / b.rivals - 1 },
           ]
         : [];
       out.push({ productId: pid, segment: s, shareNow: a.share, sharePrev: b?.share ?? 0, factors: factors.filter((x) => Math.abs(x.change) > 0.01).sort((x, y) => Math.abs(y.change) - Math.abs(x.change)) });

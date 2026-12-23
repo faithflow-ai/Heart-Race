@@ -8,6 +8,8 @@ import { ROUNDS } from "@/sim/config";
 import type { FirmDecision, FirmReport, ScoreBreakdown } from "@/sim/types";
 import type { ProForma } from "@/sim/proforma";
 import type { EventResponse } from "@/sim/events";
+import { RivalAnswers } from "@/components/RivalMoves";
+import type { AnswerNote } from "@/sim/responses";
 
 export default function FirmView({ params }: { params: Promise<{ id: string; firmId: string }> }) {
   const { id, firmId } = use(params);
@@ -17,7 +19,7 @@ export default function FirmView({ params }: { params: Promise<{ id: string; fir
   const [current, setCurrent] = useState(0);
   const [guest, setGuest] = useState(false);
   const [view, setView] = useState<"decisions" | "results" | "events">("decisions");
-  const [events, setEvents] = useState<{ schedule: Record<string, number | null>; events: EventResponse[] } | null>(null);
+  const [events, setEvents] = useState<{ schedule: Record<string, number | null>; events: EventResponse[]; answers?: AnswerNote[] } | null>(null);
 
   useEffect(() => {
     api(`/api/games/${id}`).then((o) => {
@@ -82,13 +84,14 @@ export default function FirmView({ params }: { params: Promise<{ id: string; fir
 const STRENGTH: Record<string, string> = { strong: "Strong lever", medium: "Medium lever", weak: "Weak lever", small: "Small lever" };
 
 /** Instructor only: which responses the team used in each event round, against the response rubric. */
-function EventResponseView({ data }: { data: { schedule: Record<string, number | null>; events: EventResponse[] } | null }) {
+function EventResponseView({ data }: { data: { schedule: Record<string, number | null>; events: EventResponse[]; answers?: AnswerNote[] } | null }) {
   if (!data) return <p className="muted">Loading…</p>;
   return (
     <>
       <div className="notice info">
         Instructor only. Each market event is compared with the round before it. Results do the grading: this card shows which responses the team used so you can discuss them in debriefs and board meetings. The strength of each lever comes from the response rubric.
       </div>
+      <RivalAnswers answers={data.answers ?? []} />
       {data.events.length === 0 && <p className="muted">No market event round has been scored yet.</p>}
       {data.events.map((e) => {
         const used = e.levers.filter((l) => l.used && l.strength !== "weak").length;

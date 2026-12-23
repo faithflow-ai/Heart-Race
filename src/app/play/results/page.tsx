@@ -6,6 +6,8 @@ import { ReportView, type LeaderRow } from "@/components/ReportView";
 import { useTeam } from "@/components/TeamContext";
 import { RealityMap, RoundSummary, SegmentPanels, Trends, type RealityData, type SegmentPanelData } from "@/components/Insights";
 import { teamColor } from "@/components/team";
+import { RivalMoves } from "@/components/RivalMoves";
+import type { RivalMove } from "@/sim/responses";
 
 const CONTENTS: [string, string][] = [
   ["scorecard", "Scorecard"],
@@ -13,6 +15,7 @@ const CONTENTS: [string, string][] = [
   ["pnl", "Profit and loss"],
   ["goals", "Goals"],
   ["promotion", "Promotion"],
+  ["rivals", "Rival moves"],
   ["segments", "Segments"],
   ["trends", "Round by round"],
 ];
@@ -35,7 +38,7 @@ function Results() {
   const t = team!;
   const rounds = t.processed.map((p) => p.round);
   const round = sp.get("round") !== null ? Number(sp.get("round")) : rounds[rounds.length - 1];
-  const [data, setData] = useState<{ report: FirmReport; score: ScoreBreakdown | null; leaderboard: LeaderRow[]; products: Record<string, ProductSpec>; proforma: ProForma | null; decision: FirmDecision | null; prevRank: number | null; segments: SegmentPanelData[]; reality: RealityData | null; needsBought: boolean } | null>(null);
+  const [data, setData] = useState<{ report: FirmReport; score: ScoreBreakdown | null; leaderboard: LeaderRow[]; products: Record<string, ProductSpec>; proforma: ProForma | null; decision: FirmDecision | null; prevRank: number | null; rivalMoves?: RivalMove[]; segments: SegmentPanelData[]; reality: RealityData | null; needsBought: boolean } | null>(null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -65,10 +68,11 @@ function Results() {
       {data && round >= 1 && (
         <nav className="contents" aria-label="On this page">
           <span className="contents-head">{ROUNDS.names[round]} report · {t.decision.strategy.companyName || t.firm.name}</span>
-          {CONTENTS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+          {CONTENTS.filter(([id]) => id !== "rivals" || round >= 2).map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
         </nav>
       )}
       {data && <ReportView round={round} report={data.report} score={data.score} leaderboard={data.leaderboard} names={names} proforma={data.proforma} targets={targets} />}
+      {data && round >= 2 && data.rivalMoves && <RivalMoves moves={data.rivalMoves} />}
       {data && round >= 1 && data.segments.length > 0 && (
         <SegmentPanels
           segments={data.segments}

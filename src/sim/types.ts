@@ -115,6 +115,50 @@ export interface FirmDecision {
   reflection: string;
   /** The team says it's done for this round (doesn't lock anything; shown to the instructor). */
   ready: boolean;
+  /** Computer teams only: how this decision answers a student team's move (rules 1.3+). Never sent to students. */
+  answer?: RivalAnswer;
+  /** Computer teams only: prices lowered to match a student team, keyed product|region, until that team's price goes back up. */
+  matched?: Record<string, MatchedPrice>;
+}
+
+/** A student team that won buyers from computer teams in one segment and region (see responses.ts). */
+export interface Challenge {
+  firmId: string;
+  productId: string;
+  segment: SegmentId;
+  region: RegionId;
+  /** What the student team visibly changed there. "growth" = none of the others. */
+  cause: "price" | "promotion" | "entry" | "growth";
+  price: number;
+  priceBefore: number | null;
+  /** Share of the buyers there that the student team gained (0 to 1). */
+  gain: number;
+  /** Computer teams that lost share there (0 to 1). */
+  lost: { firmId: string; points: number }[];
+}
+
+export interface RivalAnswer {
+  /** price = cut its own price too; promotion = defend its own customers with promotion; attack = promote to the team's best customers. */
+  kind: "price" | "promotion" | "attack";
+  /** The student team being answered. */
+  firmId: string;
+  cause: Challenge["cause"];
+  segment: SegmentId;
+  region: RegionId;
+  /** The computer team's product used for the answer. */
+  productId: string;
+  /** Price answers: the student team's new price, and how far it cut (0 to 1). */
+  theirPrice?: number;
+  theirCut?: number;
+}
+
+export interface MatchedPrice {
+  /** The student team whose price was matched, and its price then. */
+  firmId: string;
+  segment: SegmentId;
+  theirPrice: number;
+  /** The computer team's price before the match. */
+  usual: number;
 }
 
 export interface FirmMeta {
@@ -192,6 +236,8 @@ export interface ShareRow {
   availability: number;
   claimFactor: number;
   satisfactionFactor: number;
+  /** Share of its appeal the team keeps while computer teams answer it here (1 or missing = nobody does). Rules 1.3+. */
+  rivalFactor?: number;
   attractiveness: number;
   demandUnits: number;
   units: number;
@@ -294,6 +340,8 @@ export interface RoundResult {
     /** Market event: the outside rival's units in its segment (missing when it isn't in the market). */
     /** The market-event entrant. byRegion: units sold per region (results from Nov 29 2026 on). */
     rival?: { name: string; segment: SegmentId; units: number; demand: number; byRegion?: Partial<Record<RegionId, number>> };
+    /** Student teams that took buyers from computer teams this round; computer teams answer next round (rules 1.3+). Never sent to students. */
+    challenges?: Challenge[];
   };
   /** Decisions as used (after carry-forward), for audit and rerun. */
   decisions: Record<string, FirmDecision>;

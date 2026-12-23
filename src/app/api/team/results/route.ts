@@ -2,6 +2,7 @@ import { HttpError, requireUser } from "@/lib/auth";
 import { getFirms, getResult, proFormaFor, settingsOf } from "@/lib/game";
 import { normalizeDecision } from "@/sim/product";
 import { studentContext } from "@/lib/access";
+import { rivalMoves } from "@/sim/responses";
 import { handle } from "@/lib/http";
 import { one } from "@/lib/db";
 import { realityCheck, segmentPanels, studentReport } from "@/lib/insights";
@@ -29,6 +30,7 @@ export const GET = handle(async (req: Request) => {
     round,
     report: studentReport(res.reports[firm.id]),
     score: res.scores[firm.id] ?? null,
+    rivalMoves: rivalMoves(res, prev, firm.id, firms),
     decision: res.decisions[firm.id],
     accepted: Object.fromEntries(Object.values(res.state.firms[firm.id]?.products ?? {}).map((p) => [p.spec.id, { briefedRound: p.briefedRound, launchRound: p.launchRound }])),
     products: Object.fromEntries(Object.values(res.state.firms[firm.id].products).map((p) => [p.spec.id, p.spec])),
