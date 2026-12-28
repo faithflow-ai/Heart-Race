@@ -1284,6 +1284,8 @@ const PRICE_CONCERN = {
   productShare: 0.75,
   /** The whole team's share there fell too (buyers didn't just move to the team's other product). */
   teamShare: 0.9,
+  /** Price must explain at least this part of the lost share; otherwise something else (a new rival, say) is the main cause. */
+  explains: 0.5,
   /** Smallest share last round worth warning about. */
   minShare: 0.03,
 };
@@ -1328,6 +1330,7 @@ export function priceConcerns(products: ProductSpec[], cells: Cell[], now: Share
       ];
       if (
         price <= PRICE_CONCERN.appeal &&
+        1 - price >= PRICE_CONCERN.explains * (1 - a.share / b.share) &&
         others.every((x) => price <= x) &&
         a.share <= b.share * PRICE_CONCERN.productShare &&
         share(mine) <= share(before) * PRICE_CONCERN.teamShare
@@ -1340,7 +1343,7 @@ export function priceConcerns(products: ProductSpec[], cells: Cell[], now: Share
       dropped.length ? `You raised the price, and it lost a large part of its buyers among ${dropped.join("; ")}.` : "",
     ];
     out.push({
-      title: tooHigh.length ? `The price of ${p.name} is too high for buyers you target` : `The price increase on ${p.name} cost you buyers`,
+      title: tooHigh.length ? `The price of ${p.name} is too high for buyers you target` : `The price increase on ${p.name} may have cost you buyers`,
       detail: detail.filter(Boolean).join(" "),
       fix: "Find out what these buyers will pay (the Price willing to pay study measures it), then rethink the price or which buyers this product is for.",
     });

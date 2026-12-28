@@ -29,6 +29,7 @@ describe("Top concerns: price", () => {
     quiet({ price: 105, priceFactor: 0.97, share: 0.2 }); // small change in appeal
     quiet({ price: 130, priceFactor: 0.7, share: 0.2, awareness: 0.1 }); // awareness fell more
     quiet({ price: 130, priceFactor: 0.7, share: 0.1, units: 300 }); // sold out
+    quiet({ price: 115, priceFactor: 0.88, share: 0.1 }); // price explains little of the loss
     quiet({ priceFactor: 0.7, share: 0.2 }); // the team didn't raise the price
     expect(priceConcerns([p1], [], [row({ priceFactor: 0 })], [])).toEqual([]); // not a target
   });
