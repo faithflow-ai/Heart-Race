@@ -1,40 +1,49 @@
-# Test steps: number boxes and Pause (pilot fixes)
+# Test steps: three fixes from the Dec 28 pilot
 
-Rules stay 1.1. No scores or market rules change. No need to rebuild the showcase.
+**Merge last, after PRs 48, 49, 50 and 51.** Display and wording only. The rules version doesn't change, and finished rounds keep the results they have. The price concern shows from the next round a class scores.
 
-## 1. The live check (about 3 minutes, one time)
-This covers both fixes and saving, so there is nothing separate to check for PR 46. It uses your class **DEMO: Sample class Dec 22**, open at Round 3 and paused. Merge first and give Vercel a couple of minutes.
+## 1. The live check (about 4 minutes, after Vercel finishes deploying)
+Use a demo class, not a class people are playing. On **Your classes**, click **Create demo class** if you don't have one. It opens at Round 3.
 
 **You: sign in as a fake student**
-1. On https://heart-race.vercel.app, open that class. Copy the shared password, click **Show fake student logins** and copy one email of a student who is on a team.
-2. Click **Sign out**, then sign in with that email and password.
+1. Open the demo class. Copy the shared password, click **Show fake student logins** and copy the email of a student on the team **ValueFit**.
+2. Click **Sign out**, then sign in with that email and password in your regular Chrome window.
 
 **Claude in Chrome: does the clicking**
 
 3. Open the Claude side panel and paste the prompt from section 2. Wait for its report.
 
-**You: check Pause (3 clicks)**
+**You: close the round and look at Results**
 
-4. Sign out, sign back in as yourself and open the class. Status should say **Paused**.
-5. Click **Close and score Round 3 now** and confirm. Status should still say **Paused**. Before the fix it changed to Running.
-6. Click **Final weighted scores and grade bands**. A file should download.
-
-Paste Claude's report into the project and say what steps 5 and 6 showed.
+4. Sign out, sign back in as yourself, open the demo class and click **Close and score Round 3 now**.
+5. Click **View as student** next to ValueFit, then open **Results**.
+6. The **Top concern** in the dark card at the top should say "The price of ValueFit One is too high for buyers you target", and name Budget & First-Time Buyers. It should not say what price would work.
 
 ## 2. Paste-in prompt for the Claude in Chrome side panel
-> I'm checking an update to Heart Race on https://heart-race.vercel.app. I'm signed in as a fake student in a demo class, so changing values is fine. Please do all of this and report exactly what you see. Type with real key presses, and don't clear a box before typing in it.
->
-> A. Open Decisions, step 5 (Forecast and production). In the first product's table, click the first Sales forecast box, type 14000, press Tab, and type 14000 in the Production box. Click an empty part of the page. What do both boxes show? They should show 14,000.
->
-> B. Open step 4 (Price and promotion). In the first row, click the List price box, type 150, press Tab, and type 60000. Click an empty part of the page. What do the two boxes show? They should show 150 and 60,000.
->
-> C. Open step 1 (Strategy and goals). Replace the Mission text with "Live check of saving". Wait until the bar at the bottom says "All changes saved".
->
-> D. Reload the page. Is the mission still "Live check of saving"? Open steps 4 and 5 again: are the numbers still 150, 60,000, 14,000 and 14,000?
->
-> Finish with a list: A, B, C and D, each pass or fail, with what you saw. Don't sign out, and don't change anything else.
+```
+I'm checking an update to Heart Race on https://heart-race.vercel.app. I'm signed in as a fake student in a demo class, so changing values is fine. Please do this and report exactly what you see.
 
-## 3. What Claude tested (real Postgres, not the live site)
-- Real key presses in a browser. Before: Tab then typing turned 9,000 into 900,014,000, and one click then typing gave 140,009,000. After: Tab, one click, double-click, triple-click, drag and Ctrl+A all give 14,000.
-- Pause, then close a round by hand. Before: Running. After: Paused. Closing Practice in a new class still turns the clock on.
-- All 88 automated tests, the type check and the build pass.
+A. Open Decisions, step 3 (Markets and channels). In each region the team has entered, copy the Setup fee column for all channels. Ticked channels should say "Already paid" and the others should show a dollar amount.
+
+B. Untick one channel that says "Already paid". It should still say "Already paid". Tick it again and wait for "All changes saved".
+
+C. Open step 4 (Price and promotion). Set the price of the product ValueFit One to 500 in every region. Wait for "All changes saved".
+
+D. Open Start here and go to the last step, Quick check. Choose the middle answer for all 5 questions and click "Check my answers". It should say 1 of 5 right. Then pick the correct answers and check again. Tell me which position (first, middle or last) was right for each question. Don't click the Finish button.
+
+Finish with a list: A, B, C and D, each pass or fail, with what you saw. Don't sign out, and don't change anything else.
+```
+
+## 3. What changed
+- **Markets and channels:** a channel the team already has open in a region says "Already paid" instead of the fee. The charge itself was always right. A channel that was dropped in an earlier round shows its fee again, because reopening it does cost the fee.
+- **Top concerns:** price now comes first when it's the problem, with the product, the buyer group and the region. There are two cases:
+  - Nobody in a target group will pay the price.
+  - The team raised a price and lost at least a quarter of its share with a target group, and price was the biggest reason the game can see. This one says the increase "may have" cost buyers.
+  - It never gives the ceiling or the expected price. Those stay in the paid Price willing to pay study. A premium product isn't flagged for a group that the team's other product serves.
+- **Quick check:** the right answers are now last, first, last, middle, first. The questions and wording are the same.
+
+## 4. What Claude tested (not the live site)
+All of this ran on a test copy with PRs 48, 49, 50, 51 and this one merged in that order, with no conflicts.
+- 115 of 115 automated tests, the type check and the build pass.
+- A demo class on real Postgres, through the real screens: steps A, B and D above, then ValueFit One's price tripled and the round scored. The price concern came first on Results.
+- 40 full seasons with 8 computer teams: the concern showed for about 1 team in 7 each round.
