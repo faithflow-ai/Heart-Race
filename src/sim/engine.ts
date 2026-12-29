@@ -989,7 +989,7 @@ export function processRound(input: ProcessInput): RoundResult {
       ];
     }
     rep.drivers = buildDrivers(rep.rows, input.prevResult?.reports[f.id]?.rows ?? [], d);
-    rep.concerns = buildConcerns(f, fs, d, rep, round);
+    rep.concerns = buildConcerns(f, fs, d, rep, round, input.prevResult?.reports[f.id]?.rows ?? []);
   }
 
   const pricesByFirm: RoundResult["market"]["pricesByFirm"] = {};
@@ -1296,10 +1296,86 @@ function buildDrivers(now: ShareRow[], prev: ShareRow[], d: FirmDecision): FirmR
   return out;
 }
 
-function buildConcerns(f: FirmMeta, fs: FirmState, d: FirmDecision, rep: FirmReport, round: number): FirmReport["concerns"] {
+/** When a price increase counts as the reason a product lost buyers (see priceConcerns). */
+const PRICE_CONCERN = {
+  /** Price appeal fell to this share of last round's or lower. */
+  appeal: 0.9,
+  /** The product's share fell to this share of last round's or lower. */
+  productShare: 0.75,
+  /** The whole team's share there fell too (buyers didn't just move to the team's other product). */
+  teamShare: 0.9,
+  /** Price must explain at least this part of the lost share; otherwise something else (a new rival, say) is the main cause. */
+  explains: 0.5,
+  /** Smallest share last round worth warning about. */
+  minShare: 0.03,
+};
+
+/**
+ * One concern per product whose price is the problem in the team's target boxes: either nobody there will pay it,
+ * or a price increase went with a large loss of share. Never gives the ceiling or the expected price (those are
+ * in the paid price study).
+ */
+export function priceConcerns(products: ProductSpec[], cells: Cell[], now: ShareRow[], prev: ShareRow[]): FirmReport["concerns"] {
+  const out: FirmReport["concerns"] = [];
+  const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+  const inCell = (rows: ShareRow[], c: Cell) => rows.filter((x) => x.segment === c.segment && x.region === c.region);
+  const share = (rows: ShareRow[]) => rows.reduce((a, x) => a + x.share, 0);
+  // rivalFactor arrives with rules 1.3 (computer teams answering a student team).
+  const rivals = (x: ShareRow & { rivalFactor?: number }) => x.rivalFactor ?? 1;
+  const place = (c: Cell) => `${SEGMENTS.find((x) => x.id === c.segment)?.name ?? c.segment} in ${regionName(c.region)}`;
+  for (const p of products) {
+    const tooHigh: string[] = [];
+    const dropped: string[] = [];
+    for (const c of cells) {
+      const mine = inCell(now, c);
+      const a = mine.find((x) => x.productId === p.id);
+      if (!a) continue;
+      const before = inCell(prev, c);
+      const b = before.find((x) => x.productId === p.id);
+      const hadBuyers = !!b && b.share >= PRICE_CONCERN.minShare;
+      if (a.priceFactor <= 0) {
+        // A premium product priced out of a group the team serves with another product isn't a mistake.
+        if (hadBuyers || p.targetSegment === c.segment || mine.every((x) => x.priceFactor <= 0)) tooHigh.push(place(c));
+        continue;
+      }
+      if (!b || !hadBuyers || a.price <= b.price || b.priceFactor <= 0) continue;
+      const price = a.priceFactor / b.priceFactor;
+      const filled = (x: ShareRow) => (x.demandUnits > 0 ? x.units / x.demandUnits : 1);
+      const others = [
+        (a.awareness + 0.1) / (b.awareness + 0.1),
+        b.availability > 0 ? a.availability / b.availability : 1,
+        a.claimFactor / b.claimFactor,
+        rivals(a) / rivals(b),
+        filled(b) > 0 ? filled(a) / filled(b) : 1,
+      ];
+      if (
+        price <= PRICE_CONCERN.appeal &&
+        1 - price >= PRICE_CONCERN.explains * (1 - a.share / b.share) &&
+        others.every((x) => price <= x) &&
+        a.share <= b.share * PRICE_CONCERN.productShare &&
+        share(mine) <= share(before) * PRICE_CONCERN.teamShare
+      )
+        dropped.push(`${place(c)} (share ${pct(b.share)} to ${pct(a.share)})`);
+    }
+    if (!tooHigh.length && !dropped.length) continue;
+    const detail = [
+      tooHigh.length ? `Nobody bought it at this price among ${tooHigh.join("; ")}.` : "",
+      dropped.length ? `You raised the price, and it lost a large part of its buyers among ${dropped.join("; ")}.` : "",
+    ];
+    out.push({
+      title: tooHigh.length ? `The price of ${p.name} is too high for buyers you target` : `The price increase on ${p.name} may have cost you buyers`,
+      detail: detail.filter(Boolean).join(" "),
+      fix: "Find out what these buyers will pay (the Price willing to pay study measures it), then rethink the price or which buyers this product is for.",
+    });
+  }
+  return out;
+}
+
+function buildConcerns(f: FirmMeta, fs: FirmState, d: FirmDecision, rep: FirmReport, round: number, prevRows: ShareRow[]): FirmReport["concerns"] {
   const c: FirmReport["concerns"] = [];
   const live = Object.values(fs.products).filter((p) => !p.retired && p.launchRound <= round);
   if (round >= 1) {
+    c.push(...priceConcerns(live.map((p) => p.spec), targetCellsOf(d, regionIds.filter((r) => fs.regions[r])), rep.rows, prevRows));
     for (const s of targetsOf(d)) {
       const bestFit = live.length ? Math.max(...live.map((p) => fit(p.spec, s))) : 0;
       if (live.length && bestFit < 0.55) {

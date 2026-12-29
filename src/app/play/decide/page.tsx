@@ -647,7 +647,7 @@ function Markets() {
                           </td>
                           <td>{CHANNELS.find((c) => c.id === ch)!.name}</td>
                           <td className="num">{ch === "online" ? "0% + fulfillment" : `${Math.round(CHANNEL_TERMS[ch].margin * 100)}%`}</td>
-                          <td className="num">{money(CHANNEL_TERMS[ch].setupFee)}</td>
+                          <td className="num">{(t.channelsOpen[r.id] ?? []).includes(ch) ? <span className="muted">Already paid</span> : money(CHANNEL_TERMS[ch].setupFee)}</td>
                         </tr>
                       ))}
                     </tbody>

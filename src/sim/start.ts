@@ -12,20 +12,20 @@ export type StartStepId = (typeof START_STEPS)[number]["id"];
 export const QUIZ: { q: string; choices: string[]; answer: number; why: string }[] = [
   {
     q: "How do your team's decisions get submitted each round?",
-    choices: ["One teammate presses Submit", "Whatever is saved at the deadline is used", "The instructor collects them in class"],
-    answer: 1,
+    choices: ["One teammate presses Submit", "The instructor collects them in class", "Whatever is saved at the deadline is used"],
+    answer: 2,
     why: "There's no submit button. Everything saves as you type, and the saved version at the deadline is used.",
   },
   {
     q: "What happens if your team changes nothing in a round?",
-    choices: ["The team scores zero", "Last round's decisions carry forward", "The round is skipped for your team"],
-    answer: 1,
+    choices: ["Last round's decisions carry forward", "The team scores zero", "The round is skipped for your team"],
+    answer: 0,
     why: "Missing inputs carry forward from the last round.",
   },
   {
     q: "Where does your share count toward your Market score?",
-    choices: ["Every segment in every region", "Only the segment-and-region boxes you tick as targets", "Only the largest segment"],
-    answer: 1,
+    choices: ["Every segment in every region", "Only the largest segment", "Only the segment-and-region boxes you tick as targets"],
+    answer: 2,
     why: "Market share counts only in the target boxes you tick on step 1 (a segment in a region), with bigger boxes counting more. A low share where you didn't tick costs nothing.",
   },
   {
@@ -36,8 +36,8 @@ export const QUIZ: { q: string; choices: string[]; answer: number; why: string }
   },
   {
     q: "What pays for engineering fees and production?",
-    choices: ["The marketing budget", "Company capital", "Your instructor"],
-    answer: 1,
+    choices: ["Company capital", "The marketing budget", "Your instructor"],
+    answer: 0,
     why: "The marketing budget is for promotion and research only. Engineering, production and region entry come from company capital.",
   },
 ];
