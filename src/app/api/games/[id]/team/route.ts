@@ -4,6 +4,7 @@ import { normalizeDecision } from "@/sim/product";
 import { instructorGame } from "@/lib/access";
 import { handle } from "@/lib/http";
 import { eventResponses, eventSchedule } from "@/sim/events";
+import { answersTo } from "@/sim/responses";
 import type { RoundResult } from "@/sim/types";
 
 /** Instructor view of one firm: its decisions for a round and, if processed, its reports. */
@@ -16,14 +17,15 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ id: stri
   // Event response card: what this team changed in each event round (compared with the round before).
   if (sp.get("events")) {
     const sched = eventSchedule(settingsOf(g));
-    const need = new Set<number>();
+    // Every scored round is read: computer teams can answer this team in any of them.
+    const need = new Set<number>(Array.from({ length: Math.max(0, g.current_round - 1) }, (_, i) => i + 1));
     for (const r of Object.values(sched)) if (r !== null && r < g.current_round) (need.add(r), need.add(r - 1));
     const results: Record<number, RoundResult> = {};
     for (const r of need) {
       const res = await getResult(g.id, r);
       if (res) results[r] = res;
     }
-    return { firm, schedule: sched, events: eventResponses(firm.id, results, settingsOf(g)) };
+    return { firm, schedule: sched, events: eventResponses(firm.id, results, settingsOf(g)), answers: answersTo(firm.id, results, Object.fromEntries((await getFirms(g.id)).map((f) => [f.id, f.name]))) };
   }
   const round = Number(sp.get("round") ?? g.current_round);
   const res = round < g.current_round ? await getResult(g.id, round) : null;

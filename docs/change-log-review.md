@@ -406,6 +406,11 @@ Thread: "Find out why premium almost always wins". Report: https://claude.ai/art
 - [P3] [BUILT, same PR, Victor said go Dec 22] Wording: the regions lesson said Asia-Pacific prices are about 15% below North America (the game uses about 23%), now "almost a quarter below". The free survey now says typical prices differ by region.
 - [OPEN QUESTION] Businesses & Insurers teams still win less than their fair share (about 6% to 7%; fair is 12.5%). Options for Victor, nothing built.
 
+## Dec 22: Computer teams that respond (rules 1.3)
+Thread: "Make computer teams respond to rivals". Victor (Dec 22): "let's make sure that the computer teams do respond accordingly."
+- [P1] [BUILT, PR 51, merge after the Dec 28 pilot and after PRs 48, 49 and 50, raises RULES_VERSION to 1.3] When a student team wins buyers from computer teams, one or two of them answer the next round, using only scored results. Low-cost rivals cut their price too, premium rivals hold their price and promote harder, followers go after the team's best customers. Students see what rivals changed on Results ("Rival moves in your markets", no amounts or reasons). The instructor sees who answered and why on the team page (Event response tab). Balance barely moves (npm run response-check).
+- [P1] [BUILT, same PR] Wording: one sentence each in the briefing (The competition), the Round 5 lesson and the FAQ says rivals may respond.
+
 ## Dec 22: Playtest for the Dec 28 fast-play pilot
 Full games (Practice to Final) played through the real screens on main at 7147427, against real Postgres. Thread: "Prepare fast-play Heart Race pilot". Host sheet and player handout: Pilot Dec 28/.
 - [P1] [DONE Dec 22, PR 47, live check passed] Number boxes on Decisions: pressing Tab into a filled box and typing adds the new number onto the old one (9,000 then 14000 becomes 900,014,000), because dropping the commas on focus clears the browser's selection. A single click then typing does the same. Affects prices, promotion, goals, forecast and production. Fix: select the number again on focus, so typing replaces it. Tested locally; 88 tests pass. Patch: Heart Race/Pilot_Fixes_Proposed_Dec22.patch.
