@@ -153,6 +153,7 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
 .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: #eef1f6; color: var(--muted); white-space: nowrap; }
 .chip.good { background: var(--good-soft); color: var(--good); }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
 a.chip:hover { text-decoration: none; filter: brightness(0.97); }
 .eyebrow { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .meter { height: 8px; border-radius: 4px; background: #e8ecf3; overflow: hidden; }
@@ -291,6 +292,8 @@ input.num-in { text-align: right; font-variant-numeric: tabular-nums; }
 .mapsvg .segnum { font-size: 12px; font-weight: 700; fill: var(--muted); font-family: var(--font-body); }
 .legend-row { margin: 4px 0; }
 .legend-ring { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--pulse); margin-right: 4px; vertical-align: middle; box-sizing: border-box; }
+.legend-diamond { display: inline-block; width: 8px; height: 8px; transform: rotate(45deg); border: 1.5px solid var(--ink); margin: 0 6px 0 2px; vertical-align: middle; box-sizing: border-box; }
+.mapsvg .rivaltag { font-size: 8.5px; font-weight: 700; font-family: var(--font-body); }
 .segkey { margin: 6px 0 0; padding-left: 20px; }
 .segkey li { margin: 4px 0; }
 @media (max-width: 1000px) { .reality-grid { grid-template-columns: 1fr; } }

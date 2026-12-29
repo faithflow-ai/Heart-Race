@@ -73,7 +73,7 @@ export function PositionMapEditor() {
         <span className="spacer" />
         {required && (confirmed ? <span className="chip good">Confirmed for this round</span> : <span className="chip warn">Required this round</span>)}
       </div>
-      <p className="small muted">Pick the two buying criteria that matter most for your targets. Then drag your products, your target segments and up to 3 rivals to where you believe buyers see them. After each round, Results shows where buyers actually put you.</p>
+      <p className="small muted">Pick the two buying criteria that matter most for your targets. Then drag your products, your target segments and up to 3 rivals to where you believe buyers see them. After each round, Results compares it with what your components and prices suggest. How buyers actually see you is a study on Research, from Round 2.</p>
       <div className="grid2">
         <div>
           <label htmlFor="map-x">Across (left to right)</label>

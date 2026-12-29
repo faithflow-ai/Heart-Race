@@ -347,6 +347,7 @@ export const STUDIES = {
   media: { name: "Media preferences", cost: 20_000 },
   awareness: { name: "Awareness tracking", cost: 20_000, fromRound: 2 },
   satisfaction: { name: "Satisfaction survey", cost: 20_000, fromRound: 2 },
+  perception: { name: "How buyers see you", cost: 30_000, fromRound: 2 },
   competitors: { name: "Competitor benchmark", cost: 35_000, fromRound: 2 },
   partners: { name: "Channel partner survey", cost: 30_000 },
 } as const;

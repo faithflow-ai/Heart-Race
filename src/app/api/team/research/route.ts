@@ -1,6 +1,6 @@
 import { HttpError, requireUser } from "@/lib/auth";
 import { one } from "@/lib/db";
-import { buyStudy, firmMeta, getFirms, latestResult } from "@/lib/game";
+import { buyStudy, firmMeta, getFirms, hasNeedsStudy, latestResult } from "@/lib/game";
 import { studentContext } from "@/lib/access";
 import { handle } from "@/lib/http";
 import { STUDIES, type StudyId } from "@/sim/config";
@@ -24,7 +24,7 @@ export const GET = handle(async (req: Request) => {
     if (!STUDIES[preview]) throw new HttpError(400, "Unknown study.");
     const round = Math.min(game.current_round, 7);
     const firms = (await getFirms(game.id)).map((f) => firmMeta(f, round));
-    return { report: generateStudy(preview, { round, firmId: firm.id, firms, latest: await latestResult(game) }) };
+    return { report: generateStudy(preview, { round, firmId: firm.id, firms, latest: await latestResult(game), needsBought: await hasNeedsStudy(firm.id, round) }) };
   }
   const row = await one<{ data: unknown }>("select data from research_reports where firm_id = $1 and round = $2 and study = $3", [firm.id, Number(u.searchParams.get("round")), u.searchParams.get("study")]);
   return { report: row ? (typeof row.data === "string" ? JSON.parse(row.data) : row.data) : null };

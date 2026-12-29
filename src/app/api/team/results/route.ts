@@ -1,9 +1,8 @@
 import { HttpError, requireUser } from "@/lib/auth";
-import { getFirms, getResult, proFormaFor, settingsOf } from "@/lib/game";
+import { getFirms, getResult, hasNeedsStudy, proFormaFor, settingsOf } from "@/lib/game";
 import { normalizeDecision } from "@/sim/product";
 import { studentContext } from "@/lib/access";
 import { handle } from "@/lib/http";
-import { one } from "@/lib/db";
 import { realityCheck, segmentPanels, studentReport } from "@/lib/insights";
 
 /** A team's own reports for a round, plus the public leaderboard. */
@@ -18,7 +17,7 @@ export const GET = handle(async (req: Request) => {
   const rep = res.reports[firm.id];
   const prev = round >= 1 ? await getResult(game.id, round - 1) : null;
   const proforma = round >= 1 && rep ? proFormaFor(round, normalizeDecision(res.decisions[firm.id]), prev?.state.firms[firm.id], settingsOf(game), rep.budget.start + rep.budget.release + rep.budget.earned) : null;
-  const needs = await one("select 1 as x from research_reports where firm_id = $1 and study = 'needs' and round <= $2 limit 1", [firm.id, round]);
+  const needs = await hasNeedsStudy(firm.id, round);
   const prevScore = prev?.scores[firm.id] ?? null;
   return {
     proforma,

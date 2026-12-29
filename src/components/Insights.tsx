@@ -204,7 +204,7 @@ export interface RealityData {
   segments: { id: string; name: string; x: number; y: number }[];
 }
 
-/** Buyers' view of the market on the team's own two axes, over the dots the team placed. */
+/** Where products sit on the team's own two axes, from components and prices, over the dots the team placed. Buyers' opinions are a paid study (BuyerViewMap). */
 export function RealityMap({ data, planned, names, targets }: { data: RealityData; planned: { kind: string; ref: string; x: number; y: number }[]; names: Record<string, string>; targets: string[] }) {
   const W = 520, H = 360, P = 44;
   const sx = (v: number) => P + v * (W - P * 2);
@@ -224,7 +224,7 @@ export function RealityMap({ data, planned, names, targets }: { data: RealityDat
   return (
     <div className="reality">
       <h3 style={{ marginBottom: 4 }}>Reality check: your <Term t="positioning map">positioning map</Term> vs. the product and price map</h3>
-      <p className="small muted" style={{ marginTop: 0 }}>Hollow red rings are where your team placed its products. Solid red dots are where your products actually sit, placed from their components and prices (not from a buyer survey). Grey dots are rivals (hover for names).{data.segments.length ? " Numbered areas are where each segment's ideal product sits, from your Customer needs study." : " Buy the Customer needs study to see where each segment's ideal product sits."}</p>
+      <p className="small muted" style={{ marginTop: 0 }}>Hollow red rings are where your team placed its products. Diamonds are where your products actually sit, placed from their components and prices (not from a buyer survey). Grey dots are rivals (hover for names).{data.segments.length ? " Numbered areas are where each segment's ideal product sits, from your Customer needs study." : " Buy the Customer needs study to see where each segment's ideal product sits."} What buyers think can differ from both: that&apos;s the How buyers see you study on <a href="/play/research">Research</a>, from Round 2.</p>
       <div className="reality-grid">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Map of ${ax.name} against ${ay.name}`} className="mapsvg">
           <rect x={P} y={P} width={W - P * 2} height={H - P * 2} fill="none" stroke="var(--line)" />
@@ -252,7 +252,7 @@ export function RealityMap({ data, planned, names, targets }: { data: RealityDat
               <g key={p.id}>
                 {plan && <line x1={sx(plan.x)} y1={sy(plan.y)} x2={sx(p.x)} y2={sy(p.y)} stroke="var(--pulse)" strokeDasharray="4 3" />}
                 {plan && <circle cx={sx(plan.x)} cy={sy(plan.y)} r={7} fill="#fff" stroke="var(--pulse)" strokeWidth={2}><title>Where you placed {p.name}</title></circle>}
-                <circle cx={sx(p.x)} cy={sy(p.y)} r={7} fill="var(--pulse)"><title>{p.name}: buyers' view</title></circle>
+                <rect x={sx(p.x) - 5} y={sy(p.y) - 5} width={10} height={10} transform={`rotate(45 ${sx(p.x)} ${sy(p.y)})`} fill="#fff" stroke="var(--ink)" strokeWidth={1.5}><title>{p.name}: what its components and price suggest</title></rect>
               </g>
             );
           })}
@@ -264,7 +264,7 @@ export function RealityMap({ data, planned, names, targets }: { data: RealityDat
         </svg>
         <div className="small">
           <div className="legend-row"><span className="legend-ring" /> Where you placed it</div>
-          <div className="legend-row"><span className="legend-dot" style={{ background: "var(--pulse)" }} /> Where buyers put it</div>
+          <div className="legend-row"><span className="legend-diamond" /> What the product and price suggest</div>
           <div className="legend-row"><span className="legend-dot" style={{ background: "#c2cad6" }} /> Rival products</div>
           {data.segments.length > 0 && (
             <>

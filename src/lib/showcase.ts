@@ -7,7 +7,8 @@
  */
 import bcrypt from "bcryptjs";
 import { aiDecide } from "@/sim/ai";
-import { CREATIVE, PEER, ROUNDS, type AiStyle, type MilestoneId, type RegionId, type SegmentId, type StudyId } from "@/sim/config";
+import { CREATIVE, PEER, ROUNDS, type AiStyle, type ClaimId, type MilestoneId, type RegionId, type SegmentId, type StudyId } from "@/sim/config";
+import { MAP_REQUIRED_ROUNDS } from "@/sim/perception";
 import { normalizeDecision } from "@/sim/product";
 import type { FirmDecision, FirmMeta, RoundResult } from "@/sim/types";
 import { DEMO_EMAIL_DOMAIN, HttpError, type User } from "./auth";
@@ -58,6 +59,8 @@ interface Team {
   messages: string[];
   /** Keep to two products (the AI would otherwise brief a third in Round 3). */
   twoProducts?: boolean;
+  /** The team's positioning map: two criteria, why, and where it believes its products sit (first, second, third product). */
+  map: { x: ClaimId; y: ClaimId; why: string; spots: [number, number][] };
   /** Split promotion evenly across the four media in Round 1 (a team still guessing). */
   evenSplitRound1?: boolean;
   creative: Record<MilestoneId, { scores: Record<string, number>; feedback: string }>;
@@ -71,6 +74,7 @@ const TEAMS: Team[] = [
     targets: ["fitness", "wellness"],
     mission: "We help serious athletes and active adults train smarter with accurate, durable wearables and coaching insights, unlike generic fitness bands.",
     positioning: "For fitness enthusiasts who train with data, Pulse Peak is the wearable that gives lab-grade accuracy because our sensors are tuned for athletes.",
+    map: { x: "price", y: "gps", why: "Athletes pay more when they trust the numbers.", spots: [[0.82, 0.92], [0.6, 0.6], [0.5, 0.5]] },
     plans: [
       "We chose a premium differentiation strategy: Fitness Enthusiasts first, Everyday Wellness second. The survey shows Fitness pays the most and is the least price sensitive, so we briefed an advanced GPS watch and a lighter band for wellness buyers.",
       "We priced near the top of what each segment expects and put most of our consumer ads into the media that reach athletes best. We chose the channels where athletes shop rather than trying to be everywhere.",
@@ -82,7 +86,7 @@ const TEAMS: Team[] = [
       "We are finishing with our strongest mix and spending the rest of the budget, because unspent money doesn't count as profit. Biggest lesson: staying consistent with our positioning paid off more than chasing volume.",
     ],
     messages: ["Train on numbers you can trust: race-grade GPS and heart data on your wrist.", "Know how you slept and how ready you are, in one glance.", "Accurate tracking for every workout, at a lighter price."],
-    research: [["survey"], ["needs", "media"], ["partners", "awareness"], ["competitors"], ["potential", "satisfaction"], ["competitors"], ["awareness"], ["potential"]],
+    research: [["survey"], ["needs", "media"], ["partners", "awareness"], ["competitors", "perception"], ["potential", "satisfaction"], ["competitors"], ["awareness"], ["potential"]],
     creative: {
       launch: { scores: { fit: 5, clarity: 4, creativity: 4, consistency: 4, craft: 3 }, feedback: "A sharp insight about athletes who distrust wrist data, and one clear promise. The search ad runs over the character limit." },
       video: { scores: { fit: 5, clarity: 5, creativity: 4, consistency: 5, craft: 4 }, feedback: "The race-morning story works and the brand moment lands. The vertical cut needs captions for sound-off viewing." },
@@ -96,6 +100,7 @@ const TEAMS: Team[] = [
     targets: ["budget", "business"],
     mission: "We help first-time buyers and workplace wellness programs start tracking health with simple, affordable bands, unlike pricey smartwatches.",
     positioning: "For budget-minded first-time buyers, ValueFit is the health band that covers the basics at the lowest price because we keep the design simple.",
+    map: { x: "price", y: "battery", why: "First-time buyers want a low price and less charging.", spots: [[0.12, 0.8], [0.2, 0.75], [0.25, 0.6]] },
     plans: [
       "We chose a low-cost strategy for the two largest volume segments: Budget & First-Time Buyers and Businesses & Insurers. We briefed simple bands with basic chips and long battery life to keep unit cost low.",
       "We priced below what budget buyers expect and sold through marketplaces, mass retail and business distributors. A large share of our promotion went to trade promotion, because budget buyers meet brands at the shelf.",
@@ -107,7 +112,7 @@ const TEAMS: Team[] = [
       "We finished by clearing older stock and keeping production close to our forecast. Biggest lesson: cheap only works if you also control costs and partner margins.",
     ],
     messages: ["Everything you need to start tracking, nothing you don't, for under $80.", "Healthier teams, simple devices, one easy dashboard for your wellness program.", "Seven days of battery for the price of a dinner out."],
-    research: [["survey"], ["price", "partners"], ["awareness"], ["competitors", "potential"], ["partners"], ["competitors"], ["satisfaction"], ["potential"]],
+    research: [["survey"], ["price", "partners"], ["awareness"], ["competitors", "potential"], ["partners", "perception"], ["competitors"], ["satisfaction"], ["potential"]],
     creative: {
       launch: { scores: { fit: 4, clarity: 3, creativity: 3, consistency: 3, craft: 3 }, feedback: "Good value message, but the brief names two segments and the posts try to talk to both. Pick one buyer per piece." },
       video: { scores: { fit: 4, clarity: 4, creativity: 3, consistency: 4, craft: 3 }, feedback: "Much clearer focus on first-time buyers. The horizontal video runs 45 seconds; trim it to 30." },
@@ -121,6 +126,7 @@ const TEAMS: Team[] = [
     targets: ["older", "wellness"],
     mission: "We help older adults live independently with safety-focused wearables their caregivers trust, unlike general fitness trackers.",
     positioning: "For older adults and their caregivers, CareBand is the safety wearable that brings peace of mind because it detects falls and alerts family.",
+    map: { x: "price", y: "safety", why: "Caregivers choose on safety first, then on what it costs.", spots: [[0.55, 0.92], [0.5, 0.4], [0.5, 0.5]] },
     plans: [
       "We targeted Older Adults & Caregivers, a growing segment that buys at pharmacies, plus Everyday Wellness as a second segment. We briefed a watch with fall detection, heart monitoring and medical-grade privacy.",
       "We chose the channels where caregivers shop, pharmacies first, and paid for trade promotion so pharmacists recommend us. Our campaign uses a warm, reassuring tone.",
@@ -133,7 +139,7 @@ const TEAMS: Team[] = [
     ],
     messages: ["Peace of mind on every wrist: CareBand calls family the moment a fall happens.", "Sleep, stress and heart insights you can share with your doctor."],
     twoProducts: true,
-    research: [["survey"], ["needs", "partners"], ["satisfaction"], ["needs", "competitors"], ["media"], ["awareness"], ["satisfaction"], ["competitors"]],
+    research: [["survey"], ["needs", "partners"], ["satisfaction"], ["needs", "competitors"], ["media", "perception"], ["awareness"], ["satisfaction"], ["competitors"]],
     creative: {
       launch: { scores: { fit: 5, clarity: 5, creativity: 4, consistency: 4, craft: 4 }, feedback: "Excellent caregiver insight and a single, memorable promise. Strong brief." },
       video: { scores: { fit: 5, clarity: 4, creativity: 5, consistency: 5, craft: 4 }, feedback: "The alert-at-work story is moving and on brand. Show the product sooner in the vertical cut." },
@@ -147,6 +153,7 @@ const TEAMS: Team[] = [
     targets: ["wellness", "budget"],
     mission: "We help everyday people and their families stay healthy with comfortable wearables and useful insights.",
     positioning: "For everyday wellness buyers, Evergreen Health is the wearable that is easy to live with because it is light, simple and reliable.",
+    map: { x: "price", y: "sleep", why: "Wellness buyers want insights at a fair price.", spots: [[0.4, 0.85], [0.3, 0.75], [0.35, 0.7]] },
     plans: [
       "We chose Everyday Wellness and Budget buyers because they are large segments. We read only the free survey to save money and briefed two mid-range bands from the free survey.",
       "We set prices in the middle of the range and split promotion evenly across all four media, since we weren't sure which would work best.",
@@ -159,7 +166,7 @@ const TEAMS: Team[] = [
     ],
     messages: ["Feel better every day with a band you'll forget you're wearing.", "Simple health tracking that's easy on your wallet.", "A fresh start for your health."],
     evenSplitRound1: true,
-    research: [["survey"], [], ["awareness"], [], ["needs"], ["partners"], ["potential"], ["potential"]],
+    research: [["survey"], [], ["awareness"], [], ["needs"], ["partners", "perception"], ["potential"], ["potential"]],
     creative: {
       launch: { scores: { fit: 2, clarity: 3, creativity: 3, consistency: 3, craft: 3 }, feedback: "The posts are attractive but don't say who they are for. The brief has no consumer insight." },
       video: { scores: { fit: 3, clarity: 3, creativity: 3, consistency: 3, craft: 3 }, feedback: "Better, with a clearer buyer. The message still lists features instead of making one promise." },
@@ -335,6 +342,17 @@ export async function showcaseStep(instructor: User, gameId: string): Promise<{ 
       d.products = d.products.filter((p) => p.id !== "p3");
       delete d.plan.p3;
     }
+    d.strategy.positionMap = {
+      x: team.map.x,
+      y: team.map.y,
+      why: team.map.why,
+      dots: d.products.flatMap((p, i) => {
+        const spot = team.map.spots[i];
+        return spot && !p.retire ? [{ id: `product-${p.id}`, kind: "product" as const, ref: p.id, x: spot[0], y: spot[1] }] : [];
+      }),
+      // The last round the map had to be confirmed in.
+      confirmedRound: Math.max(...MAP_REQUIRED_ROUNDS.filter((r) => r <= round)),
+    };
     d.products.forEach((p, i) => {
       if (p.campaign && team.messages[i]) p.campaign.message = team.messages[i];
     });

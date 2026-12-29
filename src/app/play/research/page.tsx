@@ -5,6 +5,7 @@ import { useTeam } from "@/components/TeamContext";
 import { ROUNDS, STUDIES, studyFromRound, type StudyId } from "@/sim/config";
 import type { StudyReport } from "@/sim/research";
 import { STUDY_INFO, STUDY_METHODS } from "@/sim/content";
+import { BuyerViewMap } from "@/components/BuyerViewMap";
 import { Empty } from "@/components/Empty";
 
 export default function ResearchPage() {
@@ -55,6 +56,7 @@ export default function ResearchPage() {
         <div className="panel" style={{ marginTop: 12 }}>
           <h1>{report.title}</h1>
           <p>{report.intro}</p>
+          {report.view && <BuyerViewMap data={report.view} />}
           {report.tables.map((tb, i) => (
             <div key={i} className="scroll">
               <h3>{tb.title}</h3>

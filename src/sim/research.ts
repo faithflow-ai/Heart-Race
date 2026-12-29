@@ -21,6 +21,8 @@ import {
 import { CHANNEL_PUSH, DEMAND_MODEL, REGION_PROFILES, SEGMENT_PROFILES, TRADE_PROMO } from "./market";
 import { baseDemand, channelMargin, marginCut, maxPrice, refPrice } from "./engine";
 import { regionIds } from "./product";
+import { buyerView, type BuyerView } from "./buyerView";
+import { AXIS_LABELS, MAP_AXES, positionWord } from "./perception";
 import type { FirmMeta, RoundResult } from "./types";
 
 export interface ReportTable {
@@ -33,6 +35,8 @@ export interface StudyReport {
   title: string;
   intro: string;
   tables: ReportTable[];
+  /** "How buyers see you" only: the positions the Research page draws as a map. */
+  view?: BuyerView | null;
 }
 
 const segName = (s: SegmentId) => SEGMENTS.find((x) => x.id === s)!.name;
@@ -40,7 +44,7 @@ const word = (v: number) => (v >= 0.9 ? "Must have" : v >= 0.7 ? "Important" : v
 const roundTo = (n: number, step: number) => Math.round(n / step) * step;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
-export function generateStudy(study: StudyId, ctx: { round: number; firmId: string; firms: FirmMeta[]; latest: RoundResult | null }): StudyReport {
+export function generateStudy(study: StudyId, ctx: { round: number; firmId: string; firms: FirmMeta[]; latest: RoundResult | null; /** The team has the Customer needs study. */ needsBought?: boolean }): StudyReport {
   const title = STUDIES[study].name;
   const nextRound = Math.max(1, ctx.round);
   switch (study) {
@@ -180,6 +184,17 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
         if (wSum > 0) rows.push(["Industry average (weighted by units sold last round)", pct(wSat / wSum)]);
       }
       return { study, title, intro: "Buyer satisfaction after purchase, on a 0-100% index for each product. It is built from fit (40%), a fair price (25%), honest ad claims (20%) and staying in stock (15%), and half of it carries into the next round. A higher index makes that product more appealing to buyers in later rounds (word of mouth and reputation) and counts in your Customer score. The model doesn't track individual buyers coming back to buy again.", tables: [{ title: "Satisfaction", columns: ["Product", "Satisfaction"], rows: rows.length ? rows : [["No sales yet", ""]] }] };
+    }
+    case "perception": {
+      const view = ctx.latest && ctx.latest.round >= 1 ? buyerView(ctx.latest, ctx.firms, ctx.firmId, !!ctx.needsBought) : null;
+      const rows = (view?.products ?? []).flatMap((p) => MAP_AXES.map((a) => [p.name, AXIS_LABELS[a].name, `${AXIS_LABELS[a].low} to ${AXIS_LABELS[a].high.toLowerCase()}`, positionWord(p.product[a]), positionWord(p.seen[a])]));
+      return {
+        study,
+        title,
+        intro: "A survey of buyers in the boxes you targeted last round: how they picture your products and your rivals' on each positioning criterion. Their picture starts from the product and its price, then shifts with how many of them know it, what its ads claim and how satisfied its owners are. Positions are approximate. The survey describes opinions; buying it doesn't change them, your sales or your score.",
+        tables: [{ title: "Your products on every criterion", columns: ["Product", "Criterion", "Scale, low to high", "Product and price suggest", "Buyers see"], rows: rows.length ? rows : [["None of your products was on sale in your target boxes last round", "", "", "", ""]] }],
+        view,
+      };
     }
     case "competitors": {
       const latest = ctx.latest;
