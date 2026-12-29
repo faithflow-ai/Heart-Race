@@ -47,7 +47,7 @@ export interface SegmentProfile {
 
 export const SEGMENT_PROFILES: Record<SegmentId, SegmentProfile> = {
   budget: {
-    baseDemand: { na: 60_000, eu: 50_000, apac: 110_000, latam: 55_000 },
+    baseDemand: { na: 76_000, eu: 64_000, apac: 140_000, latam: 70_000 },
     growthPerRound: 0.03,
     refPrice: 79,
     maxPrice: 170,
@@ -69,10 +69,10 @@ export const SEGMENT_PROFILES: Record<SegmentId, SegmentProfile> = {
     toneFit: { practical: 1, playful: 0.8, energetic: 0.6, caring: 0.4, expert: 0.4, premium: 0.1 },
   },
   wellness: {
-    baseDemand: { na: 55_000, eu: 50_000, apac: 60_000, latam: 25_000 },
+    baseDemand: { na: 47_000, eu: 42_000, apac: 51_000, latam: 21_000 },
     growthPerRound: 0.04,
-    refPrice: 179,
-    maxPrice: 380,
+    refPrice: 170,
+    maxPrice: 360,
     priceSensitivity: 1.4,
     wants: {
       chip: { basic: 0.5, mid: 0.9, advanced: 0.8 },
@@ -169,6 +169,22 @@ export const FIT_WEIGHTS = {
   privacy: 0.08,
   sensors: 0.22,
   subscription: 0.08,
+};
+
+/**
+ * Price follows value (rules 1.2, Victor, Dec 22 2026): the price a segment's buyers expect moves with how much
+ * the product gives them of what they care about (its fit). Features they don't care about earn nothing.
+ *   value = fit / bestFit for the segment; a product up to typicalValue is expected at the segment's usual price,
+ *   rising to maxLift above it at bestValue. Weaker products get no price penalty: buyers already choose them
+ *   less because the fit is lower, so a fairly priced basic product stays competitive.
+ * The price ceiling doesn't move, so the Price study's "nobody buys at or above it" stays true.
+ */
+export const VALUE_PRICE = {
+  typicalValue: 0.92,
+  bestValue: 1,
+  maxLift: 0.1,
+  /** Highest fit any buildable product reaches in each segment. A test recomputes these, so update them if wants or fit weights change. */
+  bestFit: { budget: 0.896, wellness: 0.944, older: 0.9441, fitness: 0.96, business: 1 } as Record<SegmentId, number>,
 };
 
 // ---------------------------------------------------------------------------

@@ -48,7 +48,7 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
       return {
         study,
         title,
-        intro: "A first look at the wearables market: how big each buyer group is and what it roughly wants. Buy the detailed studies later for more.",
+        intro: "A first look at the wearables market: how big each buyer group is and what it roughly wants. Typical prices are a middle figure: what buyers expect to pay differs by region, higher in some and lower in others. Buy the detailed studies later for more.",
         tables: [
           {
             title: "Buyers per round (approximate units, all regions)",
@@ -115,7 +115,7 @@ export function generateStudy(study: StudyId, ctx: { round: number; firmId: stri
       return {
         study,
         title,
-        intro: "What typical buyers expect to pay, and the ceiling, by region. The ceiling is a hard limit: at or above it, nobody in that segment buys. Demand already falls off steeply as a price nears it. Ceilings are rounded down to the nearest $10.",
+        intro: "What typical buyers expect to pay, and the ceiling, by region. The ceiling is a hard limit: at or above it, nobody in that segment buys. Demand already falls off steeply as a price nears it. Ceilings are rounded down to the nearest $10. Typical prices are for a typical product: buyers accept a somewhat higher price for one that gives them more of what they care about. A product that misses what they want sells less at any price. The ceiling is the same for every product.",
         tables: [
           {
             title: "Typical price / ceiling",
