@@ -17,8 +17,10 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
   const g = await instructorGame(u, (await ctx.params).id);
   const firms = await getFirms(g.id);
   const members = await q<{ user_id: string; firm_id: string; name: string; email: string }>("select m.user_id, m.firm_id, u.name, u.email from members m join users u on u.id = m.user_id where m.game_id = $1 order by u.name", [g.id]);
-  const status = await q<{ firm_id: string; edits: number; last: string }>(
-    "select firm_id, count(*)::int as edits, max(at) as last from change_log where round = $1 and firm_id in (select id from firms where game_id = $2) group by firm_id",
+  // edited_after_ready: a field changed after the last click on "Mark our team ready" ("Looks right, keep it" changes nothing).
+  // Demo teams are marked ready without a log line, so any edit this round comes after it.
+  const status = await q<{ firm_id: string; edits: number; last: string; edited_after_ready: boolean }>(
+    "select firm_id, count(*)::int as edits, max(at) as last, coalesce(max(at) filter (where path <> 'ready' and path not like 'reviewed.%') > coalesce(max(at) filter (where path = 'ready'), '-infinity'), false) as edited_after_ready from change_log where round = $1 and firm_id in (select id from firms where game_id = $2) group by firm_id",
     [g.current_round, g.id],
   );
   const rounds = await processedRounds(g.id);
@@ -54,6 +56,7 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
       edits: status.find((s) => s.firm_id === f.id)?.edits ?? 0,
       lastEdit: status.find((s) => s.firm_id === f.id)?.last ?? null,
       ready: ready.has(f.id),
+      editedSinceReady: ready.has(f.id) && !!status.find((s) => s.firm_id === f.id)?.edited_after_ready,
       lastScore: latest?.scores[f.id] ?? null,
       // For the guest's Start here panel: what each team said it was going for.
       plan: !f.is_ai && latest?.decisions?.[f.id]

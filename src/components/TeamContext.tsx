@@ -104,8 +104,8 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     pending.current = [];
     setSave("saving");
     try {
-      const r = await api<{ decision: FirmDecision; refused?: { path: string; message: string }[] }>("/api/team/decision", { method: "PATCH", body: { round: team.game.round, ops } });
-      setTeam((t) => (t ? { ...t, decision: pending.current.reduce(applyLocal, r.decision) } : t));
+      const r = await api<Pick<TeamData, "decision" | "budget" | "lastEdits"> & { refused?: { path: string; message: string }[] }>("/api/team/decision", { method: "PATCH", body: { round: team.game.round, ops } });
+      setTeam((t) => (t ? { ...t, decision: pending.current.reduce(applyLocal, r.decision), budget: r.budget, lastEdits: r.lastEdits } : t));
       setLastSaved(new Date());
       if (r.refused?.length) {
         // The other edits saved; say which one didn't and why.

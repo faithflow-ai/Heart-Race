@@ -1,11 +1,10 @@
 import { isGuest, requireUser } from "@/lib/auth";
 import { one, q } from "@/lib/db";
-import { budgetEstimate, firmMeta, getDecision, getFirms, getResult, latestResult, processedRounds, settingsOf } from "@/lib/game";
+import { budgetEstimate, firmMeta, getDecision, getFirms, getResult, lastEditsByStep, latestResult, processedRounds, settingsOf } from "@/lib/game";
 import { eventSchedule, eventUnitCost, eventsForRound, newsFor } from "@/sim/events";
 import { unitCostAt } from "@/sim/product";
 import { studentContext } from "@/lib/access";
 import { handle } from "@/lib/http";
-import { stepOfPath } from "@/lib/steps";
 import { peerNotice } from "@/lib/peer";
 
 /** Everything a team's screens need for the open round. */
@@ -21,16 +20,7 @@ export const GET = handle(async () => {
   const fs = latest?.state.firms[firm.id] ?? null;
   const members = await q<{ name: string; email: string }>("select u.name, u.email from members m join users u on u.id = m.user_id where m.firm_id = $1 order by u.name", [firm.id]);
   const firms = await getFirms(game.id);
-  // Latest edit per decision step this round, for "Last edited by" on the Decisions screen.
-  const edits = await q<{ path: string; at: string; name: string }>(
-    "select c.path, c.at, u.name from change_log c join users u on u.id = c.user_id where c.firm_id = $1 and c.round = $2 order by c.at desc limit 400",
-    [firm.id, round],
-  );
-  const lastEdits: Record<string, { name: string; at: string }> = {};
-  for (const e of edits) {
-    const step = stepOfPath(e.path);
-    if (step && !lastEdits[step]) lastEdits[step] = { name: e.name, at: new Date(e.at).toISOString() };
-  }
+  const lastEdits = await lastEditsByStep(firm.id, round);
   // Start here progress (students only; instructors and guests viewing a team skip it).
   const ob = viewAs ? null : await one<{ onboarding: Record<string, boolean> }>("select onboarding from members where user_id = $1 and firm_id = $2", [user.id, firm.id]);
   // Market events: this round's news, and unit costs including any event costs.
